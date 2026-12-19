@@ -136,9 +136,15 @@ fn capacity_of(id: &str) -> Option<i32> {
 }
 
 /// The reading the block at `pos` holds now: the fraction of its tank, `None` if it is not one of
-/// upstream's comparator blocks or its block entity is gone.
+/// upstream's comparator blocks or its block entity is gone. The Environmental Accumulator
+/// answers its state instead (15 while idle, else 0), as its `getAnalogOutputSignal` does.
 fn strength_at(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3]) -> Option<i32> {
     let id = level.block(&*host, pos)?.id(&*host);
+    if id == crate::runtime::ACCUMULATOR {
+        let entity = host.block_entity(level, pos)?;
+        let saved = entity.data(&*host)?;
+        return Some(crate::accumulator::analog_strength(&saved));
+    }
     let capacity = capacity_of(&id)?;
     let entity = host.block_entity(level, pos)?;
     let saved = entity.data(&*host)?;

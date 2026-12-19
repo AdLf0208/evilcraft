@@ -59,8 +59,13 @@ pub const TIER_PROMISES: &[(&str, u32)] = &[
 pub struct Infusion {
     /// The recipe's file id, `<namespace>:<path>`, for the readout.
     pub id: String,
-    /// The item the infusion slot must hold.
+    /// The item the infusion slot must hold. Empty when the file names a **tag** instead
+    /// (`input_item.tag`, the jar's `convenience/evilcraft_blood_waxed_coal.json`); the
+    /// slot then accepts any member of `input_tag`.
     pub input: String,
+    /// The item tag the infusion slot must hold, when the file names one instead of an
+    /// item (`input_item.tag`). `None` for an item-keyed file.
+    pub input_tag: Option<String>,
     /// What the output slot receives.
     pub output: String,
     /// How many of it (`output_item.count`, one when the file leaves it out).
@@ -73,6 +78,23 @@ pub struct Infusion {
     pub tier: u32,
 }
 
+impl Infusion {
+    /// Whether this recipe's slot takes `item`, given whether the game says `item` is a
+    /// member of the tag this file names (`None` for an item-keyed file).
+    ///
+    /// The membership answer is the **caller's**: [`crate::runtime`] holds no game handle,
+    /// so the infuser's tick asks `Tags::is_in_tag` and passes the answer in. A tag is data
+    /// — a hard-coded member list would be wrong the day a pack adds a member — so this
+    /// never guesses one.
+    #[must_use]
+    pub fn accepts(&self, item: &str, in_tag: Option<bool>) -> bool {
+        match &self.input_tag {
+            Some(_) => in_tag.unwrap_or(false),
+            None => self.input == item,
+        }
+    }
+}
+
 /// The recipe for `input` on a machine of `tier`, or nothing. Upstream's
 /// `RecipeBloodInfuser.matches` compares the recipe's tier with the machine's, and
 /// the machine's own `Metadata.getTier` reads it from a promise in an upgrade slot.
@@ -82,9 +104,29 @@ pub struct Infusion {
 /// the highest-tier match.
 #[must_use]
 pub fn infusion_for<'a>(recipes: &'a [Infusion], input: &str, tier: u32) -> Option<&'a Infusion> {
+    infusion_for_where(recipes, input, tier, &|_, _| None)
+}
+
+/// The recipe for `input`, with the game's tag answers supplied by `in_tag`.
+///
+/// A tag-keyed file (`input_tag`) matches when `in_tag` says the item is a member; an
+/// item-keyed file matches by name. The answer is the caller's because this module holds
+/// no game handle — the infuser's tick asks `Tags::is_in_tag` once per tag the carried
+/// files name, then calls this.
+#[must_use]
+pub fn infusion_for_where<'a>(
+    recipes: &'a [Infusion],
+    input: &str,
+    tier: u32,
+    in_tag: &dyn Fn(&str, &str) -> Option<bool>,
+) -> Option<&'a Infusion> {
     recipes
         .iter()
-        .filter(|recipe| recipe.input == input && recipe.tier <= tier)
+        .filter(|recipe| recipe.tier <= tier)
+        .filter(|recipe| match &recipe.input_tag {
+            Some(tag) => recipe.accepts(input, in_tag(tag, input)),
+            None => recipe.input == input,
+        })
         .max_by_key(|recipe| recipe.tier)
 }
 
@@ -203,9 +245,56 @@ pub const STAIN: &str = "evilcraft:blood_stain";
 pub const BLOOK: &str = "evilcraft:blook";
 /// `ItemVengeancePickaxe`: the tool the Purifier's curse action refuses to touch.
 pub const VENGEANCE_PICKAXE: &str = "evilcraft:vengeance_pickaxe";
+/// `ItemBloodWaxedCoalConfig`: a piece of coal doubled in burn value by a blood waxing.
+pub const BLOOD_WAXED_COAL: &str = "evilcraft:blood_waxed_coal";
+/// `BlockBloodWaxedCoalConfig`: the nine-coal block the waxed coal packs into.
+pub const BLOOD_WAXED_COAL_BLOCK: &str = "evilcraft:blood_waxed_coal_block";
+/// `ItemBloodPotashConfig`: bone meal doubled in bonemealing efficiency.
+pub const BLOOD_POTASH: &str = "evilcraft:blood_potash";
+/// `ItemCorruptedTearConfig`: a Ghast Tear corrupted in the Blood Infuser (0.2.18).
+pub const CORRUPTED_TEAR: &str = "evilcraft:corrupted_tear";
+/// `BlockBloodyCobblestoneConfig`: mossy cobblestone soaked in blood (0.2.18).
+pub const BLOODY_COBBLESTONE: &str = "evilcraft:bloody_cobblestone";
+/// `ItemPromiseAcceptor` (iron): an infusion ingredient, not a placeable block (0.2.18).
+pub const PROMISE_ACCEPTOR_IRON: &str = "evilcraft:promise_acceptor_iron";
+/// `BlockDarkOreConfig`: the stone-host dark ore the `ore_dark` worldgen feature places (0.2.19).
+pub const DARK_ORE: &str = "evilcraft:dark_ore";
+/// `BlockDarkOreConfig` (deepslate host): the `ore_dark` feature's second target (0.2.19).
+pub const DARK_ORE_DEEPSLATE: &str = "evilcraft:dark_ore_deepslate";
+/// `ItemDarkGemConfig`: what a mined dark ore drops (0.2.19).
+pub const DARK_GEM: &str = "evilcraft:dark_gem";
+/// `ItemDarkGemCrushedConfig`: the Fortune-only second drop of a dark ore (0.2.19).
+pub const DARK_GEM_CRUSHED: &str = "evilcraft:dark_gem_crushed";
+/// `ItemDarkPowerGemConfig`: a Dark Gem charged with blood in the Blood Infuser (0.2.20).
+pub const DARK_POWER_GEM: &str = "evilcraft:dark_power_gem";
+/// `BlockDarkConfig`: the Dark Gem's 9-gem storage block (0.2.22).
+pub const DARK_BLOCK: &str = "evilcraft:dark_block";
+/// `BlockDarkPowerGemConfig`: the Dark Power Gem's 9-gem storage block (0.2.22).
+pub const DARK_POWER_GEM_BLOCK: &str = "evilcraft:dark_power_gem_block";
+/// `BlockDarkBrickConfig`: the brick stone bricks and a Dark Block make (0.2.23).
+pub const DARK_BRICK: &str = "evilcraft:dark_brick";
+/// `BlockDarkBrickStairsConfig`: the Dark Brick's stairs (0.2.23).
+pub const DARK_BRICK_STAIRS: &str = "evilcraft:dark_brick_stairs";
+/// `BlockDarkBloodBrickConfig`: the Dark Brick infused with blood (0.2.23).
+pub const DARK_BLOOD_BRICK: &str = "evilcraft:dark_blood_brick";
+/// `BlockDarkBloodBrickStairsConfig`: the Dark Blood Brick's stairs (0.2.23).
+pub const DARK_BLOOD_BRICK_STAIRS: &str = "evilcraft:dark_blood_brick_stairs";
+/// `ItemBowlOfPromisesConfig` (empty): three Dark Power Gems in a bowl shape (0.2.21).
+pub const BOWL_OF_PROMISES_EMPTY: &str = "evilcraft:bowl_of_promises_empty";
+/// `ItemBowlOfPromisesConfig` (dusted): the empty bowl plus two Crushed Dark Gems (0.2.21).
+pub const BOWL_OF_PROMISES_DUSTED: &str = "evilcraft:bowl_of_promises_dusted";
+/// `ItemBowlOfPromisesConfig` (tier 0): the promise-less dusted bowl's infusion product.
+pub const BOWL_OF_PROMISES_TIER0: &str = "evilcraft:bowl_of_promises_tier0";
+/// `ItemBowlOfPromisesConfig` (tier 1): needs a tier-1 machine.
+pub const BOWL_OF_PROMISES_TIER1: &str = "evilcraft:bowl_of_promises_tier1";
+/// `ItemBowlOfPromisesConfig` (tier 2): needs a tier-2 machine.
+pub const BOWL_OF_PROMISES_TIER2: &str = "evilcraft:bowl_of_promises_tier2";
+/// `ItemBowlOfPromisesConfig` (tier 3): needs a tier-3 machine.
+pub const BOWL_OF_PROMISES_TIER3: &str = "evilcraft:bowl_of_promises_tier3";
 /// Every item id this package registers besides vanilla's: the extractor, the blook, the
 /// Vengeance Pickaxe, the three tier promises (`data/evilcraft/horizon/item/`) and the three
-/// undead-wood ids the two `base/` infusions name (slices 7 and 14). A carried recipe may name
+/// undead-wood ids the two `base/` infusions name (slices 7 and 14), plus the dark-gem chain's
+/// items (0.2.19/0.2.20) and the six bowls of promises (0.2.21). A carried recipe may name
 /// these or `minecraft:`; nothing else is an item the game or the package has.
 pub const CARRIED_ITEMS: &[&str] = &[
     EXTRACTOR,
@@ -217,6 +306,30 @@ pub const CARRIED_ITEMS: &[&str] = &[
     "evilcraft:undead_sapling",
     "evilcraft:undead_planks",
     "evilcraft:reinforced_undead_planks",
+    BLOOD_WAXED_COAL,
+    BLOOD_WAXED_COAL_BLOCK,
+    BLOOD_POTASH,
+    CORRUPTED_TEAR,
+    BLOODY_COBBLESTONE,
+    PROMISE_ACCEPTOR_IRON,
+    DARK_ORE,
+    DARK_ORE_DEEPSLATE,
+    DARK_GEM,
+    DARK_GEM_CRUSHED,
+    DARK_POWER_GEM,
+    DARK_BLOCK,
+    DARK_POWER_GEM_BLOCK,
+    DARK_BRICK,
+    DARK_BRICK_STAIRS,
+    DARK_BLOOD_BRICK,
+    DARK_BLOOD_BRICK_STAIRS,
+    CHALICE,
+    BOWL_OF_PROMISES_EMPTY,
+    BOWL_OF_PROMISES_DUSTED,
+    BOWL_OF_PROMISES_TIER0,
+    BOWL_OF_PROMISES_TIER1,
+    BOWL_OF_PROMISES_TIER2,
+    BOWL_OF_PROMISES_TIER3,
 ];
 /// Upstream `BlockEntityBloodStain.CAPACITY`: five buckets of blood.
 pub const STAIN_TANK: i32 = 5 * BUCKET;
@@ -885,6 +998,842 @@ pub fn wood_recipe_input(file: &str) -> Option<&'static str> {
             Some("evilcraft:undead_planks")
         }
         _ => None,
+    }
+}
+
+// ---- Slice 22: the dark-gem block pair (the jar's 9-to-1 storage blocks) ----
+
+/// The gems one storage block holds: the jar's crafting pairs are a full 3x3 (9) into
+/// one block, and one block back into 9.
+pub const GEMS_PER_BLOCK: u32 = 9;
+
+/// The jar's 9-to-1 storage pairs, `(gem, block)`: `crafting/dark_block.json` with
+/// `crafting/dark_gem.json`, and `crafting/dark_power_gem_block.json` with
+/// `crafting/dark_power_gem.json`.
+pub const DARK_GEM_PAIRS: &[(&str, &str)] = &[
+    (DARK_GEM, DARK_BLOCK),
+    (DARK_POWER_GEM, DARK_POWER_GEM_BLOCK),
+];
+
+/// The block a full 3x3 of `gem` packs into, or `None` for an item with no block.
+#[must_use]
+pub fn packed_block(gem: &str) -> Option<&'static str> {
+    DARK_GEM_PAIRS
+        .iter()
+        .find(|(pair_gem, _)| *pair_gem == gem)
+        .map(|(_, block)| *block)
+}
+
+/// The gem a storage block unpacks into, or `None` for a block that is not one.
+#[must_use]
+pub fn unpacked_gem(block: &str) -> Option<&'static str> {
+    DARK_GEM_PAIRS
+        .iter()
+        .find(|(_, pair_block)| *pair_block == block)
+        .map(|(gem, _)| *gem)
+}
+
+// ---- Slice 23 (0.2.23): the dark brick set ----
+
+/// The brick-to-stairs pairs: each brick crafts four stairs
+/// (`crafting/<brick>_stairs.json`) and stonecuts one (`stonecutting/<brick>_stairs.json`).
+pub const BRICK_STAIRS: &[(&str, &str)] = &[
+    (DARK_BRICK, DARK_BRICK_STAIRS),
+    (DARK_BLOOD_BRICK, DARK_BLOOD_BRICK_STAIRS),
+];
+
+/// The stairs a carried brick makes, or `None` for an id that is not one.
+#[must_use]
+pub fn stairs_for_brick(brick: &str) -> Option<&'static str> {
+    BRICK_STAIRS
+        .iter()
+        .find(|(pair_brick, _)| *pair_brick == brick)
+        .map(|(_, stairs)| *stairs)
+}
+
+// ---------------------------------------------------------------------------
+// Slice 24 (0.2.24): the Entangled Chalice
+// ---------------------------------------------------------------------------
+
+/// `BlockEntangledChalice` / `BlockEntityEntangledChalice`: the chalice block.
+pub const CHALICE: &str = "evilcraft:entangled_chalice";
+/// `BlockEntityEntangledChalice.BASE_CAPACITY`: four buckets in the shared tank.
+pub const CHALICE_TANK: i32 = 4 * BUCKET;
+
+/// One world-shared tank's contents (upstream's `WorldSharedTankCache` value).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SharedTank {
+    /// The fluid id the tank holds (`evilcraft:blood`, or another mod's via a pipe).
+    pub fluid: String,
+    /// How much, in mB.
+    pub amount: i32,
+}
+
+impl SharedTank {
+    /// A blood tank.
+    #[must_use]
+    pub fn blood(amount: i32) -> Self {
+        Self {
+            fluid: BLOOD.to_owned(),
+            amount,
+        }
+    }
+
+    /// Whether it holds nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.amount <= 0
+    }
+
+    /// The same contents clamped to `capacity`.
+    #[must_use]
+    pub fn clamped(mut self, capacity: i32) -> Self {
+        self.amount = self.amount.clamp(0, capacity);
+        self
+    }
+}
+
+/// The words a tank id is named with. The algorithm is upstream's
+/// (`ItemEntangledChalice.tankIdToNameParts`); this list is the port's own, so the names
+/// differ from the jar's (recorded deviation).
+pub const CHALICE_WORDS: &[&str] = &[
+    "ashen", "birch", "cedar", "dusk", "ember", "fern", "gale", "heron", "ivory", "jade", "kelp",
+    "lumen", "moss", "nettle", "onyx", "pine", "quill", "reed", "soot", "thorn", "umber", "vine",
+    "willow", "yarrow", "zephyr",
+];
+
+/// The display name of a tank id: three words picked from the id's number, or the id
+/// itself when it is not one. The arithmetic wraps like Java's `int` (upstream's
+/// `(i + 3) % n`, `(i * 3 + 5) % n`, `(i * 13 + 7) % n`), so no id can panic.
+#[must_use]
+pub fn tank_name(id: &str) -> String {
+    let Ok(number) = id.parse::<i32>() else {
+        return id.to_owned();
+    };
+    // The i32 arithmetic wraps exactly as Java's int does; the modulo then reads it
+    // unsigned, where upstream would throw on a negative index.
+    let number = number as u32;
+    let words = CHALICE_WORDS.len() as u32;
+    let pick = |index: u32| CHALICE_WORDS[(index % words) as usize];
+    format!(
+        "{} {} {}",
+        pick(number.wrapping_add(3)),
+        pick(number.wrapping_mul(3).wrapping_add(5)),
+        pick(number.wrapping_mul(13).wrapping_add(7))
+    )
+}
+
+/// The chalice tick's rule, against the world-shared store.
+///
+/// `stored` is the shared value for this chalice's id, `mirror` what the block entity's
+/// own saved tank holds, and `last` the amount it mirrored on its previous tick (so a
+/// difference is somebody else's write, a pipe's). Returns the store's new value (only
+/// when it moves) and the amount the mirror settles on (the caller writes it as the
+/// mirror and as `last`, and the mirror's fluids only when they differ) - so a mirror
+/// written from outside is counted once, not again on the next tick. A mirror holding
+/// another fluid is left exactly as it is, as the machines' foreign fluid is: no data
+/// loss, and this chalice reads no blood until it is drained.
+#[must_use]
+pub fn reconciled(
+    stored: Option<SharedTank>,
+    mirror: Option<SharedTank>,
+    last: i32,
+    capacity: i32,
+) -> (Option<SharedTank>, Option<i32>) {
+    let stored = stored.map(|tank| tank.clamped(capacity));
+    match (&stored, &mirror) {
+        (None, None) => (None, None),
+        // The first read of an id: the mirror is all we know of it.
+        (None, Some(seen)) => {
+            let seen = seen.clone().clamped(capacity);
+            (Some(seen.clone()), Some(seen.amount))
+        }
+        (Some(shared), None) => (None, Some(shared.amount)),
+        // Another mod's fluid is not ours to move or overwrite (the machines' rule). A
+        // mirror with nothing in it is not a foreign claim: the block writes
+        // `minecraft:empty` when its tank is drained, and that is our own empty.
+        (Some(shared), Some(seen)) if seen.amount > 0 && seen.fluid != shared.fluid => (None, None),
+        (Some(shared), Some(seen)) => {
+            // A mirror that moved since it last mirrored was written from outside (a pipe):
+            // its delta is the shared tank's delta.
+            let moved = shared
+                .amount
+                .saturating_add(seen.amount.saturating_sub(last))
+                .clamp(0, capacity);
+            let store_write = (moved != shared.amount).then(|| SharedTank {
+                fluid: shared.fluid.clone(),
+                amount: moved,
+            });
+            (store_write, Some(moved))
+        }
+    }
+}
+
+/// A click with a blood container on a chalice (`FluidUtil.interactWithFluidHandler`):
+/// the container pours into the tank first, then the tank fills it, each move bounded by
+/// both the source and the destination's room. Returns the tank and the container.
+#[must_use]
+pub fn chalice_transfer(
+    tank: SharedTank,
+    extractor: i32,
+    capacity: i32,
+    extractor_capacity: i32,
+) -> (SharedTank, i32) {
+    let mut tank = tank.clamped(capacity);
+    let mut extractor = extractor.clamp(0, extractor_capacity);
+    // Upstream's `FluidUtil.interactWithFluidHandler`: pour the container into the tank
+    // first, and only fill the container when that moved nothing.
+    if tank.fluid == BLOOD || tank.is_empty() {
+        let moved = extractor.min(capacity - tank.amount);
+        if moved > 0 {
+            tank = SharedTank::blood(tank.amount + moved);
+            return (tank, extractor - moved);
+        }
+    }
+    if tank.fluid == BLOOD {
+        let moved = tank.amount.min(extractor_capacity - extractor);
+        if moved > 0 {
+            tank = SharedTank::blood(tank.amount - moved);
+            extractor += moved;
+        }
+    }
+    (tank, extractor)
+}
+
+/// The tank id a `_new` craft takes, and the counter after it: the id is the counter as a
+/// decimal string (never empty - the empty id is "no link"), and the counter saturates
+/// instead of wrapping back onto ids old chalices may still use.
+#[must_use]
+pub fn next_chalice_id(next: u32) -> (String, u32) {
+    (next.to_string(), next.saturating_add(1))
+}
+
+/// Whether a shaped pattern matches a crafting grid, vanilla's rule: the pattern is
+/// trimmed to its occupied rows and columns, and may sit anywhere in the grid, but every
+/// cell outside it must be empty. Each pattern cell lists the item ids it accepts (an
+/// item's own, or a tag's members resolved by the caller); each grid cell is the item id
+/// it holds, if any.
+#[must_use]
+pub fn shaped_matches<T: PartialEq>(
+    pattern: &[Vec<Option<&[T]>>],
+    grid: &[Option<T>],
+    width: u32,
+    height: u32,
+) -> bool {
+    let (width, height) = (width as usize, height as usize);
+    if grid.len() != width * height {
+        return false;
+    }
+    // The pattern's occupied bounds: vanilla trims it before matching.
+    let mut bounds: Option<(usize, usize, usize, usize)> = None;
+    for (row, cells) in pattern.iter().enumerate() {
+        for (col, cell) in cells.iter().enumerate() {
+            if cell.is_some() {
+                bounds = Some(match bounds {
+                    None => (row, row, col, col),
+                    Some((top, bottom, left, right)) => {
+                        (top.min(row), bottom.max(row), left.min(col), right.max(col))
+                    }
+                });
+            }
+        }
+    }
+    let Some((top, bottom, left, right)) = bounds else {
+        return grid.iter().all(Option::is_none);
+    };
+    let (pattern_height, pattern_width) = (bottom - top + 1, right - left + 1);
+    if pattern_width > width || pattern_height > height {
+        return false;
+    }
+    for at_row in 0..=(height - pattern_height) {
+        for at_col in 0..=(width - pattern_width) {
+            let fits = (0..height).all(|row| {
+                (0..width).all(|col| {
+                    let cell = &grid[row * width + col];
+                    let inside = row >= at_row
+                        && row < at_row + pattern_height
+                        && col >= at_col
+                        && col < at_col + pattern_width;
+                    if !inside {
+                        return cell.is_none();
+                    }
+                    match pattern[row - at_row + top][col - at_col + left] {
+                        // A pattern cell must be there, holding one of its ids ...
+                        Some(accepted) => cell.as_ref().is_some_and(|item| accepted.contains(item)),
+                        // ... and an empty pattern cell must be empty.
+                        None => cell.is_none(),
+                    }
+                })
+            });
+            if fits {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+// ---------------------------------------------------------------------------
+// Slice 25 (0.2.25): the chalice's autofill
+// ---------------------------------------------------------------------------
+
+/// `GeneralConfig.mbFlowRate`'s default: the most one container takes from a
+/// chalice's shared tank per inventory tick (`ItemHelpers.MB_FILL_PERTICK`; the
+/// port has no config surface, so the upstream default is the constant).
+pub const AUTOFILL_PER_TICK: i32 = 100;
+
+/// One autofill tick (`ItemEntangledChalice.autofill`): the shared tank and
+/// every carried container's new amount, in slot order.
+///
+/// Only an activated chalice fills (`ItemBlockFluidContainer.inventoryTick`
+/// checks the `evilcraft:activated` component), only blood moves, and each
+/// container takes at most `per_tick` (`ItemHelpers.tryFillContainerForPlayer`,
+/// upstream's `mbFlowRate`), at most its own room, and the pass stops when the
+/// tank is empty. `containers` are `(held, capacity)` for each fillable slot,
+/// in inventory order.
+#[must_use]
+pub fn autofill(
+    active: bool,
+    tank: SharedTank,
+    containers: &[(i32, i32)],
+    per_tick: i32,
+) -> (SharedTank, Vec<i32>) {
+    let mut tank = tank;
+    tank.amount = tank.amount.max(0);
+    let mut amounts: Vec<i32> = containers
+        .iter()
+        .map(|&(held, capacity)| held.clamp(0, capacity.max(0)))
+        .collect();
+    if !active || tank.fluid != BLOOD {
+        return (tank, amounts);
+    }
+    let per_tick = per_tick.max(0);
+    for ((_, capacity), amount) in containers.iter().zip(amounts.iter_mut()) {
+        if tank.is_empty() {
+            break;
+        }
+        let moved = per_tick.min(tank.amount).min((capacity - *amount).max(0));
+        if moved > 0 {
+            tank.amount -= moved;
+            *amount += moved;
+        }
+    }
+    (tank, amounts)
+}
+
+// ---------------------------------------------------------------------------
+// Slice 26 (0.2.26): the chalice item as a fluid container
+// ---------------------------------------------------------------------------
+
+/// One insert into the chalice item's fluid handler (`ItemEntangledChalice.FluidHandler`
+/// over `WorldSharedTankCache`): the shared tank `tank` of `capacity` and how much of
+/// `resource` went in.
+///
+/// The handler is one tank: an empty tank takes any fluid up to its capacity, a tank
+/// holding `resource` takes up to its room, and another fluid is refused (NeoForge's
+/// `IFluidHandlerItem.fill`).
+#[must_use]
+pub fn handler_insert(
+    tank: SharedTank,
+    capacity: i32,
+    resource: &str,
+    amount: i32,
+) -> (SharedTank, i32) {
+    let capacity = capacity.max(0);
+    let mut tank = tank.clamped(capacity);
+    if amount <= 0 || resource.is_empty() {
+        return (tank, 0);
+    }
+    // A tank with contents takes only its own fluid; an empty one takes any.
+    if tank.amount > 0 && tank.fluid != resource {
+        return (tank, 0);
+    }
+    let moved = amount.min(capacity - tank.amount);
+    if moved > 0 {
+        tank.fluid = resource.to_owned();
+        tank.amount += moved;
+    }
+    (tank, moved)
+}
+
+/// One extract from the chalice item's fluid handler: the shared tank and how much of
+/// `resource` came out. Only the fluid the tank holds, and never more than it has.
+#[must_use]
+pub fn handler_extract(tank: SharedTank, resource: &str, amount: i32) -> (SharedTank, i32) {
+    let mut tank = tank;
+    if amount <= 0 || tank.amount <= 0 || tank.fluid != resource {
+        return (tank, 0);
+    }
+    let moved = amount.min(tank.amount);
+    tank.amount -= moved;
+    (tank, moved)
+}
+
+// ---------------------------------------------------------------------------
+// Slice 27 (0.2.27): the chalice's drawn fluid surface
+// ---------------------------------------------------------------------------
+
+/// The height in blocks of the fluid drawn in the chalice's bowl, or `None` when the
+/// tank holds nothing to draw.
+///
+/// Upstream's formula, shared by the BER (`RenderBlockEntityEntangledChalice`) and the
+/// dynamic block model (`ModelEntangledChaliceBaked.getFluidQuads`):
+/// `min(0.95, amount / capacity) * 0.1875 + 0.8125` - the basin's inner floor is at
+/// 13/16 and its rim at 1, so the surface rises through the bowl and stops just under it.
+#[must_use]
+pub fn chalice_surface(amount: i32, capacity: i32) -> Option<f32> {
+    if amount <= 0 || capacity <= 0 {
+        return None;
+    }
+    let ratio = (amount as f32 / capacity as f32).min(0.95);
+    Some(0.8125 + ratio * 0.1875)
+}
+
+// ---------------------------------------------------------------------------
+// Slice 28 (0.2.28): the Environmental Accumulator
+// ---------------------------------------------------------------------------
+
+/// The block (`BlockEnvironmentalAccumulatorConfig`).
+pub const ACCUMULATOR: &str = "evilcraft:environmental_accumulator";
+/// The recipe type its data files are written in (`RecipeTypeEnvironmentalAccumulatorConfig`):
+/// `data/evilcraft/recipe/environmental_accumulator/*.json`.
+pub const ACCUMULATOR_TYPE: &str = "evilcraft:environmental_accumulator";
+/// The machine's one slot (`BlockEntityEnvironmentalAccumulator.Inventory`: `super(1, 64)`).
+pub const ACCUMULATOR_SLOT: usize = 0;
+/// The slots its internal inventory has.
+pub const ACCUMULATOR_SLOTS: usize = 1;
+/// `BlockEnvironmentalAccumulatorConfig.defaultProcessItemTickCount`.
+pub const ACCUMULATOR_DURATION: u32 = 100;
+/// `BlockEnvironmentalAccumulatorConfig.defaultTickCooldown`: `MINECRAFT_DAY / 20`.
+pub const ACCUMULATOR_COOLDOWN: u32 = 1_200;
+/// `BlockEnvironmentalAccumulatorConfig.defaultProcessItemSpeed`: `0.3 / 20`.
+pub const ACCUMULATOR_SPEED: f32 = 0.015;
+/// The item scan's box above the block (`WEATHER_CONTAINER_MIN_DROP_HEIGHT`).
+pub const ACCUMULATOR_MIN_DROP_HEIGHT: f64 = 0.0;
+/// The item scan's box above the block (`WEATHER_CONTAINER_MAX_DROP_HEIGHT`).
+pub const ACCUMULATOR_MAX_DROP_HEIGHT: f64 = 2.0;
+/// Where the product drops: `defaultProcessItemTickCount * defaultProcessItemSpeed + 1`.
+pub const ACCUMULATOR_DROP_HEIGHT: f64 = 2.5;
+/// The four states (`BlockEnvironmentalAccumulator.STATE_*`).
+pub const ACCUMULATOR_IDLE: u32 = 0;
+pub const ACCUMULATOR_PROCESSING: u32 = 1;
+pub const ACCUMULATOR_COOLING: u32 = 2;
+pub const ACCUMULATOR_FINISHED: u32 = 3;
+/// The weather container item (`ItemWeatherContainerConfig`).
+pub const WEATHER_CONTAINER: &str = "evilcraft:weather_container";
+/// The key the container's type travels under. Upstream has its own registered component
+/// (`evilcraft:weather_container_type`); the pin has no route to register one, so the type
+/// lives inside `minecraft:custom_data` under upstream's own key (the chalice's id
+/// precedent).
+pub const WEATHER_TYPE_KEY: &str = "evilcraft:weather_container_type";
+/// The vanilla component the port's carrier uses.
+pub const CUSTOM_DATA: &str = "minecraft:custom_data";
+/// The core the block drops (`data/evilcraft/loot_table/blocks/environmental_accumulator.json`).
+pub const ACCUMULATOR_CORE: &str = "evilcraft:environmental_accumulation_core";
+/// The weather duration the pin's `/weather`-shaped write uses (the only weather write
+/// the pin has; upstream flips one boolean and leaves the timers alone).
+pub const WEATHER_TICKS: i32 = 6_000;
+
+/// The four weather types (`WeatherType`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Weather {
+    /// `WeatherTypeClear`.
+    Clear,
+    /// `WeatherTypeRain`.
+    Rain,
+    /// `WeatherTypeLightning`.
+    Lightning,
+    /// `WeatherTypeAny`: always active, and it changes nothing.
+    Any,
+}
+
+impl Weather {
+    /// The type a recipe file names (`WeatherType.CODEC`'s spelling, upper case).
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.to_ascii_uppercase().as_str() {
+            "CLEAR" => Some(Self::Clear),
+            "RAIN" => Some(Self::Rain),
+            "LIGHTNING" => Some(Self::Lightning),
+            "ANY" => Some(Self::Any),
+            _ => None,
+        }
+    }
+
+    /// The name the recipe files and the readout use.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Clear => "clear",
+            Self::Rain => "rain",
+            Self::Lightning => "lightning",
+            Self::Any => "any",
+        }
+    }
+
+    /// `WeatherType.isActive`: clear is the absence of both, rain is raining without
+    /// thunder, lightning is thundering, any is always.
+    #[must_use]
+    pub const fn is_active(self, raining: bool, thundering: bool) -> bool {
+        match self {
+            Self::Clear => !(raining || thundering),
+            Self::Rain => raining && !thundering,
+            Self::Lightning => thundering,
+            Self::Any => true,
+        }
+    }
+
+    /// `WeatherType.activate`.
+    #[must_use]
+    pub const fn activate(self, raining: bool, thundering: bool) -> (bool, bool) {
+        match self {
+            Self::Clear => (false, false),
+            Self::Rain => (true, thundering),
+            Self::Lightning => (true, true),
+            Self::Any => (raining, thundering),
+        }
+    }
+
+    /// `WeatherType.deactivate`.
+    #[must_use]
+    pub const fn deactivate(self, raining: bool, thundering: bool) -> (bool, bool) {
+        match self {
+            Self::Clear => (true, thundering),
+            Self::Rain => (false, thundering),
+            Self::Lightning => (raining, false),
+            Self::Any => (raining, thundering),
+        }
+    }
+}
+
+/// What a completed recipe leaves behind: upstream's
+/// `inputWeather.deactivate(level); outputWeather.activate(level);`.
+#[must_use]
+pub fn weather_after(
+    input: Weather,
+    output: Weather,
+    raining: bool,
+    thundering: bool,
+) -> (bool, bool) {
+    let (raining, thundering) = input.deactivate(raining, thundering);
+    output.activate(raining, thundering)
+}
+
+/// The weather the level is in now (`WeatherType.getActiveWeather`), if any is.
+#[must_use]
+pub fn active_weather(raining: bool, thundering: bool) -> Option<Weather> {
+    [Weather::Clear, Weather::Rain, Weather::Lightning]
+        .into_iter()
+        .find(|weather| weather.is_active(raining, thundering))
+}
+
+/// What one tick of the accumulator's clock must do in the world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Due {
+    /// Idle: look for a dropped item.
+    Scan,
+    /// Processing: the item is still on its way.
+    Working,
+    /// The finished state is still on screen.
+    Waiting,
+    /// Processing done: drop the product and change the weather.
+    Product,
+    /// The finished state is over: clear the slot and start the cooldown.
+    BeginCooldown,
+    /// Cooling down.
+    Cooling,
+    /// The cooldown is over.
+    Idle,
+}
+
+/// The accumulator's clock: `state` and `tick`, exactly as
+/// `BlockEntityEnvironmentalAccumulator.Ticker` keeps them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Clock {
+    /// One of the `ACCUMULATOR_*` states.
+    pub state: u32,
+    /// The ticks left in the state.
+    pub tick: u32,
+}
+
+impl Clock {
+    /// One tick: the countdown first, then the state's own transition. The caller sets
+    /// `tick` to a recipe's duration when it starts processing.
+    #[must_use]
+    pub fn step(self, cooldown: u32) -> (Self, Due) {
+        let tick = self.tick.saturating_sub(1);
+        match self.state {
+            ACCUMULATOR_PROCESSING => {
+                if tick == 0 {
+                    (
+                        Self {
+                            state: ACCUMULATOR_FINISHED,
+                            tick: 1,
+                        },
+                        Due::Product,
+                    )
+                } else {
+                    (
+                        Self {
+                            state: ACCUMULATOR_PROCESSING,
+                            tick,
+                        },
+                        Due::Working,
+                    )
+                }
+            }
+            ACCUMULATOR_FINISHED => {
+                if tick == 0 {
+                    (
+                        Self {
+                            state: ACCUMULATOR_COOLING,
+                            tick: cooldown,
+                        },
+                        Due::BeginCooldown,
+                    )
+                } else {
+                    (
+                        Self {
+                            state: ACCUMULATOR_FINISHED,
+                            tick,
+                        },
+                        Due::Waiting,
+                    )
+                }
+            }
+            ACCUMULATOR_COOLING => {
+                if tick == 0 {
+                    (
+                        Self {
+                            state: ACCUMULATOR_IDLE,
+                            tick: 0,
+                        },
+                        Due::Idle,
+                    )
+                } else {
+                    (
+                        Self {
+                            state: ACCUMULATOR_COOLING,
+                            tick,
+                        },
+                        Due::Cooling,
+                    )
+                }
+            }
+            // Idle (and an unknown saved state, which upstream's switch would leave alone):
+            // look for an item.
+            _ => (
+                Self {
+                    state: ACCUMULATOR_IDLE,
+                    tick,
+                },
+                Due::Scan,
+            ),
+        }
+    }
+}
+
+/// One `evilcraft:environmental_accumulator` recipe, as its file states it
+/// (`RecipeEnvironmentalAccumulator`): the item and weather it reads, the item and weather
+/// it leaves, and its optional timings.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Accumulation {
+    /// The recipe's file id, `<namespace>:<path>`, for the readout and the saved state.
+    pub id: String,
+    /// The item the beam must hold. Empty when the file names a **tag** instead.
+    pub input: String,
+    /// The item tag the beam must hold, when the file names one instead of an item.
+    pub input_tag: Option<String>,
+    /// The weather the machine must be in to take it (`input_weather`).
+    pub input_weather: Weather,
+    /// What the product is.
+    pub output: String,
+    /// How many of it (`output_item.count`, one when the file leaves it out).
+    pub output_count: u32,
+    /// The weather-container type the product carries (`output_item.components`), when the
+    /// file names one.
+    pub output_type: Option<String>,
+    /// The weather the machine leaves behind (`output_weather`).
+    pub output_weather: Weather,
+    /// `duration`, the ticks the item takes.
+    pub duration: Option<u32>,
+    /// `cooldown_time`, the ticks after it.
+    pub cooldown: Option<u32>,
+    /// `processing_speed`, the item's rise per tick.
+    pub speed: Option<f32>,
+}
+
+impl Accumulation {
+    /// Whether this recipe takes `item` now: the ingredient matches (the caller answers a
+    /// tag question) and the weather the file reads is active.
+    #[must_use]
+    pub fn accepts(
+        &self,
+        item: &str,
+        in_tag: Option<bool>,
+        raining: bool,
+        thundering: bool,
+    ) -> bool {
+        let known = match &self.input_tag {
+            Some(_) => in_tag.unwrap_or(false),
+            None => self.input == item,
+        };
+        known && self.input_weather.is_active(raining, thundering)
+    }
+
+    /// The ticks the item takes: the file's `duration`, else the config default.
+    #[must_use]
+    pub fn duration(&self) -> u32 {
+        self.duration.unwrap_or(ACCUMULATOR_DURATION)
+    }
+
+    /// The ticks after it: the file's `cooldown_time`, else the config default.
+    #[must_use]
+    pub fn cooldown(&self) -> u32 {
+        self.cooldown.unwrap_or(ACCUMULATOR_COOLDOWN)
+    }
+
+    /// The item's rise per tick: the file's `processing_speed`, else the config default.
+    #[must_use]
+    pub fn speed(&self) -> f32 {
+        self.speed.unwrap_or(ACCUMULATOR_SPEED)
+    }
+}
+
+/// The first recipe, in file order, that takes `item` now (upstream's
+/// `updateEnvironmentalAccumulatorIdle` walks the recipe list and tests each ingredient
+/// against each dropped stack).
+#[must_use]
+pub fn accumulation_for<'a>(
+    recipes: &'a [Accumulation],
+    item: &str,
+    in_tag: &dyn Fn(&str, &str) -> Option<bool>,
+    raining: bool,
+    thundering: bool,
+) -> Option<&'a Accumulation> {
+    recipes.iter().find(|recipe| {
+        let answer = recipe
+            .input_tag
+            .as_deref()
+            .and_then(|tag| in_tag(tag, item));
+        recipe.accepts(item, answer, raining, thundering)
+    })
+}
+
+// ---------------------------------------------------------------------------
+// Slice 29 (0.2.29): the Sanguinary Environmental Accumulator
+// ---------------------------------------------------------------------------
+
+/// The block (`BlockSanguinaryEnvironmentalAccumulatorConfig`).
+pub const SANGUINARY: &str = "evilcraft:sanguinary_environmental_accumulator";
+/// The accumulate slot (`BlockEntitySanguinaryEnvironmentalAccumulator.SLOT_ACCUMULATE`).
+pub const SANGUINARY_INPUT_SLOT: usize = 0;
+/// The result slot (`SLOT_ACCUMULATE_RESULT`).
+pub const SANGUINARY_OUTPUT_SLOT: usize = 1;
+/// The machine's own slots: the two above plus four upgrade slots
+/// (`BlockEntityWorking.INVENTORY_SIZE_UPGRADES`).
+pub const SANGUINARY_SLOTS: usize = 2 + UPGRADE_SLOTS;
+/// The eight blood tanks the virtual tank is drawn from (`tankOffsets`).
+pub const SANGUINARY_TANKS: usize = 8;
+/// `BlockSanguinaryEnvironmentalAccumulatorConfig.baseUsage`: the mB each cooldown
+/// tick costs.
+pub const SANGUINARY_BASE_USAGE: i32 = 50;
+/// The eight tank positions relative to the machine, in upstream's order
+/// (`BlockEntitySanguinaryEnvironmentalAccumulator.tankOffsets`).
+pub const SANGUINARY_TANK_OFFSETS: [[i32; 3]; SANGUINARY_TANKS] = [
+    [-3, 0, -1],
+    [-3, 0, 1],
+    [3, 0, -1],
+    [3, 0, 1],
+    [-1, 0, -3],
+    [-1, 0, 3],
+    [1, 0, -3],
+    [1, 0, 3],
+];
+
+/// The virtual tank's amount (`VirtualTank.getFluid` with `spreadEvenly`): the smallest
+/// non-empty child amount times the number of children. Empty (and negative) children
+/// are skipped, as upstream's loop skips them, so the ring with one empty tank still
+/// names an amount - [`can_work`] is what refuses that ring.
+#[must_use]
+pub fn virtual_amount(amounts: &[i32; SANGUINARY_TANKS]) -> i32 {
+    amounts
+        .iter()
+        .copied()
+        .filter(|amount| *amount > 0)
+        .min()
+        .map_or(0, |min| min.saturating_mul(SANGUINARY_TANKS as i32))
+}
+
+/// Whether the machine may work at all: every one of the eight positions holds a
+/// blood tank (`getVirtualTankChildren` returns `null` when any is invalid).
+#[must_use]
+pub fn can_work(valid: &[bool; SANGUINARY_TANKS]) -> bool {
+    valid.iter().all(|valid| *valid)
+}
+
+/// The share of a drain of `max` each of the eight children takes. Upstream's
+/// `VirtualTank.drain` is `max / tanks + (i <= max % tanks ? 1 : 0)`, which gives the +1
+/// to the first child even when the remainder is zero: a 60,000 mB request drained
+/// 60,001 mB (and its `== maxDrain` early return could never fire). The port spreads
+/// exactly (`i < remainder`), so the shares always sum to `max`.
+#[must_use]
+pub fn drain_shares(max: i32) -> [i32; SANGUINARY_TANKS] {
+    let max = max.max(0);
+    let tanks = SANGUINARY_TANKS as i32;
+    let share = max / tanks;
+    let remainder = max % tanks;
+    let mut shares = [share; SANGUINARY_TANKS];
+    for (index, slot) in shares.iter_mut().enumerate() {
+        if (index as i32) < remainder {
+            *slot += 1;
+        }
+    }
+    shares
+}
+
+/// The blood one operation costs: `cooldownTime x baseUsage`, at least 1
+/// (`AccumulateItemTickAction.getUsage` and `getRequiredFluidAmount`'s `Math.max(1, …)`).
+#[must_use]
+pub fn blood_usage(cooldown: u32) -> i32 {
+    i32::try_from(cooldown)
+        .unwrap_or(i32::MAX)
+        .saturating_mul(SANGUINARY_BASE_USAGE)
+        .max(1)
+}
+
+/// One tick of the accumulate action (`TickComponent.tick` over
+/// `AccumulateItemTickAction`): `progress` counts the ticks already done, a tick that
+/// can run advances it, and the tick that reaches `duration` completes the operation
+/// and resets. A tick that cannot run resets the progress (`resetTickWhenCantTick`).
+#[must_use]
+pub fn accumulate_tick(progress: u32, duration: u32, can_tick: bool) -> (u32, bool) {
+    if !can_tick {
+        return (0, false);
+    }
+    let next = progress.saturating_add(1);
+    if next >= duration {
+        (0, true)
+    } else {
+        (next, false)
+    }
+}
+
+/// Whether the result slot takes the product: empty, or the same item with room for
+/// its count (`AccumulateItemTickAction.canTick`'s precondition).
+#[must_use]
+pub fn result_fits(
+    result_item: Option<&str>,
+    result_count: u32,
+    product_item: &str,
+    product_count: u32,
+    max_stack: u32,
+) -> bool {
+    match result_item {
+        None => true,
+        Some(item) => {
+            item == product_item && result_count.saturating_add(product_count) <= max_stack
+        }
     }
 }
 
@@ -1604,16 +2553,168 @@ mod tests {
     // -----------------------------------------------------------------------
 
     #[test]
-    fn the_infuser_carries_thirteen_recipes() {
-        // The ten `convenience/` files, `base/blook`, and the two undead-tree `base/` files
-        // (0.2.16). `recipes_of_type` must hand the game all thirteen, not just the decoded ones.
-        assert_eq!(crate::infuser::CARRIED.len(), 13);
-        assert_eq!(carried().len(), 13);
+    fn the_infuser_carries_twenty_six_recipes() {
+        // The ten `convenience/` files, `base/blook`, the two undead-tree `base/` files
+        // (0.2.16), the three waxed-coal/potash convenience files (0.2.17), the three
+        // files carried in 0.2.18 (`base/corrupted_tear`, `base/bloody_cobblestone`,
+        // `core/promise_acceptor_iron`), `base/dark_power_gem` (0.2.20), the four
+        // `core/bowl_of_promises_tier0..3` files (0.2.21), `base/dark_power_gem_block`
+        // (0.2.22) and `base/dark_blood_brick` (0.2.23).
+        // `recipes_of_type` must hand the game all twenty-six, not just the decoded ones.
+        assert_eq!(crate::infuser::CARRIED.len(), 26);
+        assert_eq!(carried().len(), 26);
     }
 
     // -----------------------------------------------------------------------
     // Slice 16: the fermented-spider-eye `convenience/` infusion
     // -----------------------------------------------------------------------
+
+    // -----------------------------------------------------------------------
+    // Slice 17: the two waxed-coal `convenience/` infusions
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_coal_tag_becomes_a_blood_waxed_coal_at_tier_one() {
+        // `convenience/evilcraft_blood_waxed_coal.json`, the jar's own file: **any** item of
+        // the `minecraft:coals` tag becomes one blood-waxed coal for 375 mB in 100 ticks at
+        // tier 1. The input is a tag, not an item, so the decoder must keep the tag and the
+        // match must accept a member of it — and refuse a non-member.
+        let recipes = carried();
+        let waxed = recipes
+            .iter()
+            .find(|recipe| recipe.output == "evilcraft:blood_waxed_coal")
+            .expect("the waxed-coal file is carried");
+        assert_eq!(waxed.input_tag.as_deref(), Some("minecraft:coals"));
+        assert_eq!((waxed.blood, waxed.ticks, waxed.tier), (375, 100, 1));
+        // The tag's membership is the game's answer, so the test supplies it: a coal is a
+        // `#minecraft:coals` member, a stick is not. The unit test proves the **rule** — a
+        // tag-keyed file accepts a member and refuses a non-member — while the in-game phase
+        // proves the game really lists a coal under that tag.
+        assert!(waxed.accepts("minecraft:coal", Some(true)));
+        assert!(
+            !waxed.accepts("minecraft:stick", Some(false)),
+            "a non-member of the tag is refused"
+        );
+        assert!(
+            !waxed.accepts("minecraft:coal", Some(false)),
+            "a tag-keyed file does not fall back to a name match"
+        );
+        assert!(
+            !waxed.accepts("minecraft:coal", None),
+            "an unavailable tag table accepts nothing rather than guessing"
+        );
+        // Tier 1 is the promise gate: a machine with no promise refuses it. The lookup is
+        // given the game's answer for the tag this file names, as the tick gives it — so the
+        // answer is membership **of the item**, not of the tag.
+        let in_coals = |tag: &str, item: &str| -> Option<bool> {
+            Some(tag == "minecraft:coals" && item == "minecraft:coal")
+        };
+        assert_eq!(
+            infusion_for_where(&recipes, "minecraft:coal", 0, &in_coals),
+            None
+        );
+        let coal =
+            infusion_for_where(&recipes, "minecraft:coal", 1, &in_coals).expect("coal at tier 1");
+        assert_eq!(coal.output, "evilcraft:blood_waxed_coal");
+        // A stick is not a member, so the file does not match it at any tier.
+        assert_eq!(
+            infusion_for_where(&recipes, "minecraft:stick", 3, &in_coals),
+            None
+        );
+    }
+
+    #[test]
+    fn a_coal_block_becomes_a_waxed_coal_block_for_three_thousand_three_hundred_seventy_five_mb() {
+        // `convenience/evilcraft_blood_waxed_coal_block.json`: 3,375 mB over 900 ticks at
+        // tier 1 — exactly nine times the single coal's 375, as the jar's own block recipe
+        // is nine coals.
+        let recipes = carried();
+        let block = infusion_for(&recipes, "minecraft:coal_block", 1)
+            .expect("a coal block is infused at tier 1");
+        assert_eq!(block.output, "evilcraft:blood_waxed_coal_block");
+        assert_eq!((block.blood, block.ticks, block.tier), (3_375, 900, 1));
+    }
+
+    #[test]
+    fn a_bone_meal_becomes_blood_potash_at_tier_one() {
+        // `convenience/evilcraft_blood_potash.json`: 800 mB over 50 ticks at tier 1.
+        let recipes = carried();
+        assert_eq!(infusion_for(&recipes, "minecraft:bone_meal", 0), None);
+        let potash = infusion_for(&recipes, "minecraft:bone_meal", 1)
+            .expect("bone meal is infused at tier 1");
+        assert_eq!(potash.output, "evilcraft:blood_potash");
+        assert_eq!(potash.output_count, 1);
+        assert_eq!((potash.blood, potash.ticks, potash.tier), (800, 50, 1));
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 18 (0.2.18): the three remaining vanilla-input `base/`/`core/` files whose
+    // output this package can register by template (the slice-17 precedent)
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_ghast_tear_becomes_a_corrupted_tear_at_tier_three() {
+        // `base/corrupted_tear.json`: 10,000 mB over 500 ticks at tier 3 — exactly a
+        // full tank, so it fits `every_carried_recipe_fits_its_tank_and_names_a_tier`.
+        let recipes = carried();
+        assert_eq!(infusion_for(&recipes, "minecraft:ghast_tear", 2), None);
+        let tear = infusion_for(&recipes, "minecraft:ghast_tear", 3)
+            .expect("a ghast tear is infused at tier 3");
+        assert_eq!(tear.output, "evilcraft:corrupted_tear");
+        assert_eq!(tear.output_count, 1);
+        assert_eq!((tear.blood, tear.ticks, tear.tier), (10_000, 500, 3));
+    }
+
+    #[test]
+    fn a_mossy_cobblestone_becomes_bloody_cobblestone_at_tier_zero() {
+        // `base/bloody_cobblestone.json`: 500 mB over 250 ticks, no `tier` field, so the
+        // decoder's default tier 0 applies — a promise-less machine runs it.
+        let recipes = carried();
+        let bloody = infusion_for(&recipes, "minecraft:mossy_cobblestone", 0)
+            .expect("a mossy cobblestone is infused at tier 0");
+        assert_eq!(bloody.output, "evilcraft:bloody_cobblestone");
+        assert_eq!(bloody.output_count, 1);
+        assert_eq!((bloody.blood, bloody.ticks, bloody.tier), (500, 250, 0));
+    }
+
+    #[test]
+    fn an_iron_block_becomes_a_promise_acceptor_iron_at_tier_zero() {
+        // `core/promise_acceptor_iron.json`: 10,000 mB over 500 ticks at tier 0. The gold
+        // (40,000 mB) and diamond (160,000 mB) files stay uncarried: neither fits the
+        // 10,000 mB tank. The iron acceptor is an ingredient item upstream, not a block.
+        let recipes = carried();
+        let acceptor = infusion_for(&recipes, "minecraft:iron_block", 0)
+            .expect("an iron block is infused at tier 0");
+        assert_eq!(acceptor.output, "evilcraft:promise_acceptor_iron");
+        assert_eq!(acceptor.output_count, 1);
+        assert_eq!(
+            (acceptor.blood, acceptor.ticks, acceptor.tier),
+            (10_000, 500, 0)
+        );
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 19 (0.2.19): the dark-ore family the worldgen root hangs off
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn the_dark_ore_family_is_carried() {
+        // `data/evilcraft/worldgen/feature/ore_dark.json` places `evilcraft:dark_ore` and
+        // `evilcraft:dark_ore_deepslate`; their loot tables drop `evilcraft:dark_gem`
+        // (and, under Fortune, `evilcraft:dark_gem_crushed`). All four ids must be items
+        // this package registers, or the carried-id gate refuses any recipe naming them.
+        for id in [
+            "evilcraft:dark_ore",
+            "evilcraft:dark_ore_deepslate",
+            "evilcraft:dark_gem",
+            "evilcraft:dark_gem_crushed",
+        ] {
+            assert!(
+                CARRIED_ITEMS.contains(&id),
+                "{id} is registered by this package"
+            );
+        }
+    }
 
     #[test]
     fn a_spider_eye_becomes_a_fermented_spider_eye_at_tier_two() {
@@ -1664,13 +2765,34 @@ mod tests {
         let recipes = carried();
         assert!(!recipes.is_empty());
         for recipe in &recipes {
-            for id in [&recipe.input, &recipe.output] {
+            // A tag-keyed file names a tag instead of an item: its membership is the game's
+            // to answer, so the gate checks that the tag is a namespaced id and lets the
+            // in-game phase prove a member resolves (`a_coal_tag_becomes_…` proves the rule).
+            if let Some(tag) = &recipe.input_tag {
+                assert!(
+                    tag.contains(':'),
+                    "{} names tag {tag}, which is not a namespaced id",
+                    recipe.id
+                );
+                assert!(
+                    tag.starts_with("minecraft:") || tag.starts_with("c:"),
+                    "{} names tag {tag}, which neither the game nor this package defines",
+                    recipe.id
+                );
+            } else {
+                let id = &recipe.input;
                 assert!(
                     id.starts_with("minecraft:") || CARRIED_ITEMS.contains(&id.as_str()),
                     "{} names {id}, which neither the game nor this package registers",
                     recipe.id
                 );
             }
+            let id = &recipe.output;
+            assert!(
+                id.starts_with("minecraft:") || CARRIED_ITEMS.contains(&id.as_str()),
+                "{} names {id}, which neither the game nor this package registers",
+                recipe.id
+            );
         }
         // The blook is one of the ids the test above relies on.
         assert!(CARRIED_ITEMS.contains(&BLOOK));
@@ -1978,5 +3100,1032 @@ mod tests {
             !carried_wood_ids().contains(&"evilcraft:reinforced_undead_planks"),
             "reinforced planks are already carried by slice 7"
         );
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 20 (0.2.20): the dark-gem consumption chain - the dark_power_gem infusion
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dark_gem_becomes_a_dark_power_gem_for_two_hundred_and_fifty_mb() {
+        // `base/dark_power_gem.json`: dark gem -> dark power gem for 250 mB over 200 ticks.
+        // It has no `tier` field, which `RecipeSerializerBloodInfuser` reads as 0, so a
+        // machine with no promise runs it (the undead sapling's rule).
+        let recipes = carried();
+        let gem = infusion_for(&recipes, "evilcraft:dark_gem", 0).expect("a dark gem is infused");
+        assert_eq!(gem.output, "evilcraft:dark_power_gem");
+        assert_eq!(gem.output_count, 1);
+        assert_eq!((gem.blood, gem.ticks, gem.tier), (250, 200, 0));
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 21 (0.2.21): the bowl chain - the four bowl_of_promises_tier infusions
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dusted_bowl_becomes_the_bowl_of_its_tier() {
+        // `core/bowl_of_promises_tier0..3.json`: one input, four files, 5,000 mB over
+        // 1,000 ticks each. Upstream's `getRecipe` takes the highest tier the machine can
+        // run, so the same dusted bowl is a tier-0 bowl in a promise-less machine and a
+        // tier-3 bowl once a Promise of Tenacity III tiers it.
+        let recipes = carried();
+        for (machine, output) in [
+            (0, "evilcraft:bowl_of_promises_tier0"),
+            (1, "evilcraft:bowl_of_promises_tier1"),
+            (2, "evilcraft:bowl_of_promises_tier2"),
+            (3, "evilcraft:bowl_of_promises_tier3"),
+        ] {
+            let bowl = infusion_for(&recipes, "evilcraft:bowl_of_promises_dusted", machine)
+                .expect("a dusted bowl is infused");
+            assert_eq!(bowl.output, output, "at tier {machine}");
+            assert_eq!(bowl.output_count, 1);
+            assert_eq!((bowl.blood, bowl.ticks), (5_000, 1_000));
+        }
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 22 (0.2.22): the dark-gem block pair - the two 9-to-1 storage blocks
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dark_block_packs_nine_gems_and_unpacks_to_nine() {
+        // `crafting/dark_block.json` (3x3 of dark_gem -> one block) and
+        // `crafting/dark_gem.json` (the block back into nine).
+        assert_eq!(GEMS_PER_BLOCK, 9);
+        assert_eq!(packed_block(DARK_GEM), Some(DARK_BLOCK));
+        assert_eq!(unpacked_gem(DARK_BLOCK), Some(DARK_GEM));
+    }
+
+    #[test]
+    fn the_power_gem_block_is_the_other_nine_to_one_pair() {
+        assert_eq!(packed_block(DARK_POWER_GEM), Some(DARK_POWER_GEM_BLOCK));
+        assert_eq!(unpacked_gem(DARK_POWER_GEM_BLOCK), Some(DARK_POWER_GEM));
+        // A gem with no block, and a block that is not a storage block, answer nothing.
+        assert_eq!(packed_block("minecraft:diamond"), None);
+        assert_eq!(unpacked_gem("minecraft:diamond_block"), None);
+    }
+
+    #[test]
+    fn the_block_pair_adds_two_ids_to_the_carried_items() {
+        // The `base/dark_power_gem_block` infusion names both blocks, so the carried-id
+        // gate (`every_carried_recipe_names_items_this_package_or_the_game_has`) needs
+        // them declared.
+        assert!(CARRIED_ITEMS.contains(&DARK_BLOCK));
+        assert!(CARRIED_ITEMS.contains(&DARK_POWER_GEM_BLOCK));
+    }
+
+    #[test]
+    fn a_dark_block_becomes_a_dark_power_gem_block_for_two_and_a_quarter_buckets() {
+        // `base/dark_power_gem_block.json`: dark_block -> dark_power_gem_block for
+        // 2,250 mB over 1,800 ticks. It has no `tier` field, so a promise-less machine
+        // runs it.
+        let recipes = carried();
+        let block = infusion_for(&recipes, DARK_BLOCK, 0).expect("a dark block is infused");
+        assert_eq!(block.output, DARK_POWER_GEM_BLOCK);
+        assert_eq!(block.output_count, 1);
+        assert_eq!((block.blood, block.ticks, block.tier), (2_250, 1_800, 0));
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 23 (0.2.23): the dark brick set - the four bricks and their stairs
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn a_dark_brick_makes_its_stairs_and_the_blood_brick_its_own() {
+        // `crafting/dark_brick_stairs.json` (4) + `stonecutting/dark_brick_stairs.json` (1),
+        // and the same pair for the infused brick.
+        assert_eq!(stairs_for_brick(DARK_BRICK), Some(DARK_BRICK_STAIRS));
+        assert_eq!(
+            stairs_for_brick(DARK_BLOOD_BRICK),
+            Some(DARK_BLOOD_BRICK_STAIRS)
+        );
+        // A brick with no carried stairs, and a stairs id, answer nothing.
+        assert_eq!(stairs_for_brick("minecraft:stone_bricks"), None);
+        assert_eq!(stairs_for_brick(DARK_BRICK_STAIRS), None);
+    }
+
+    #[test]
+    fn the_brick_set_adds_four_ids_to_the_carried_items() {
+        // `crafting/dark_brick.json` names dark_block, the infusion names the two blood
+        // bricks and the stairs recipes name the two stairs, so the carried-id gate
+        // (`every_carried_recipe_names_items_this_package_or_the_game_has`) needs all four.
+        for id in [
+            DARK_BRICK,
+            DARK_BRICK_STAIRS,
+            DARK_BLOOD_BRICK,
+            DARK_BLOOD_BRICK_STAIRS,
+        ] {
+            assert!(CARRIED_ITEMS.contains(&id), "{id} is declared");
+        }
+    }
+
+    #[test]
+    fn a_dark_brick_becomes_a_dark_blood_brick_for_one_bucket_in_two_hundred_ticks() {
+        // `base/dark_blood_brick.json`: dark_brick -> dark_blood_brick for 1,000 mB over
+        // 250 ticks at tier 2.
+        let recipes = carried();
+        let brick = infusion_for(&recipes, DARK_BRICK, 2).expect("a dark brick is infused");
+        assert_eq!(brick.output, DARK_BLOOD_BRICK);
+        assert_eq!(brick.output_count, 1);
+        assert_eq!((brick.blood, brick.ticks, brick.tier), (1_000, 250, 2));
+        // The tier gate: a tier-1 machine is one short and runs nothing.
+        assert_eq!(infusion_for(&recipes, DARK_BRICK, 1), None);
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 24 (0.2.24): the Entangled Chalice
+    // -----------------------------------------------------------------------
+
+    /// The `_copy` pattern's cells, each with the ids it accepts: GTG / DCD / GGG.
+    fn chalice_copy_pattern() -> Vec<Vec<Option<&'static [&'static str]>>> {
+        let gold: &'static [&'static str] = &["minecraft:gold_ingot"];
+        let gem: &'static [&'static str] = &["evilcraft:dark_gem"];
+        let tear: &'static [&'static str] = &["evilcraft:corrupted_tear"];
+        let chalice: &'static [&'static str] = &["evilcraft:entangled_chalice"];
+        vec![
+            vec![Some(gold), Some(tear), Some(gold)],
+            vec![Some(gem), Some(chalice), Some(gem)],
+            vec![Some(gold), Some(gold), Some(gold)],
+        ]
+    }
+
+    /// A grid from rows of letters (`. ` is an empty cell), and its shape.
+    fn chalice_grid(rows: &[&str]) -> (Vec<Option<&'static str>>, u32, u32) {
+        let mut cells = Vec::new();
+        for row in rows {
+            for letter in row.chars() {
+                cells.push(match letter {
+                    'G' => Some("minecraft:gold_ingot"),
+                    'T' => Some("evilcraft:corrupted_tear"),
+                    'D' => Some("evilcraft:dark_gem"),
+                    'C' => Some("evilcraft:entangled_chalice"),
+                    _ => None,
+                });
+            }
+        }
+        (cells, rows[0].len() as u32, rows.len() as u32)
+    }
+
+    #[test]
+    fn a_tank_id_names_three_words_and_a_non_number_names_itself() {
+        let five = tank_name("5");
+        assert_eq!(
+            five.split(' ').count(),
+            3,
+            "the name is three words: {five}"
+        );
+        assert_ne!(tank_name("5"), tank_name("6"));
+        assert_eq!(tank_name("creative"), "creative");
+        // The arithmetic wraps as Java's int does: no id can panic.
+        let big = tank_name("2147483647");
+        assert_eq!(big.split(' ').count(), 3);
+    }
+
+    #[test]
+    fn a_shaped_pattern_matches_only_its_own_arrangement() {
+        let pattern = chalice_copy_pattern();
+        let (cells, width, height) = chalice_grid(&["GTG", "DCD", "GGG"]);
+        assert!(shaped_matches(&pattern, &cells, width, height));
+        // A missing center chalice is not the pattern.
+        let (wrong, width, height) = chalice_grid(&["GTG", "GDG", "GGG"]);
+        assert!(!shaped_matches(&pattern, &wrong, width, height));
+        // An EMPTY grid is not the pattern either (every pattern cell must be there):
+        // this is what a take loop reads after the grid is consumed.
+        let empty = vec![None; 9];
+        assert!(!shaped_matches(&pattern, &empty, 3, 3));
+        // One missing ingredient is not the pattern.
+        let (mut short, width, height) = chalice_grid(&["GTG", "DCD", "GGG"]);
+        short[0] = None;
+        assert!(!shaped_matches(&pattern, &short, width, height));
+        // A 2x2 pattern sits anywhere in a 3x3 grid, as vanilla's shaped recipes do ...
+        let small: Vec<Vec<Option<&[&str]>>> = vec![
+            vec![Some(&["a"][..]), Some(&["b"][..])],
+            vec![Some(&["c"][..]), None],
+        ];
+        let corner = [
+            None,
+            None,
+            None,
+            None,
+            Some("a"),
+            Some("b"),
+            None,
+            Some("c"),
+            None,
+        ];
+        assert!(shaped_matches(&small, &corner, 3, 3));
+        // ... but an item outside it spoils the match ...
+        let mut dirty = corner;
+        dirty[0] = Some("x");
+        assert!(!shaped_matches(&small, &dirty, 3, 3));
+        // ... and a wrong item inside does too.
+        let mut wrong = corner;
+        wrong[4] = Some("x");
+        assert!(!shaped_matches(&small, &wrong, 3, 3));
+        // An alternative list accepts every member (a tag's members).
+        let tagged: Vec<Vec<Option<&[&str]>>> = vec![vec![Some(&["a", "z"][..])]];
+        assert!(shaped_matches(&tagged, &[Some("z")], 1, 1));
+        assert!(!shaped_matches(&tagged, &[Some("y")], 1, 1));
+    }
+
+    #[test]
+    fn a_first_mirror_seeds_the_shared_tank_clamped() {
+        let mirror = Some(SharedTank::blood(6_000));
+        assert_eq!(
+            reconciled(None, mirror, 0, CHALICE_TANK),
+            (Some(SharedTank::blood(CHALICE_TANK)), Some(CHALICE_TANK))
+        );
+        // Nothing on either side changes nothing.
+        assert_eq!(reconciled(None, None, 0, CHALICE_TANK), (None, None));
+    }
+
+    #[test]
+    fn an_external_fill_moves_the_shared_tank_by_its_delta() {
+        let stored = Some(SharedTank::blood(1_000));
+        // The mirror was 500 when it last mirrored; a pipe added 1,500.
+        assert_eq!(
+            reconciled(stored, Some(SharedTank::blood(2_000)), 500, CHALICE_TANK),
+            (Some(SharedTank::blood(2_500)), Some(2_500))
+        );
+        // The other way: a pipe drained 800 from a 500-mB mirror.
+        assert_eq!(
+            reconciled(
+                Some(SharedTank::blood(2_000)),
+                Some(SharedTank::blood(400)),
+                1_200,
+                CHALICE_TANK
+            ),
+            (Some(SharedTank::blood(1_200)), Some(1_200))
+        );
+    }
+
+    #[test]
+    fn an_external_write_is_counted_once() {
+        // A pipe filled this chalice's mirror to 1,000 while the shared tank still read 0:
+        // one tick moves the store to 1,000 and settles the mirror's record on it; the
+        // next tick, with the same mirror, must move nothing.
+        let mirror = Some(SharedTank::blood(1_000));
+        let (store, settled) =
+            reconciled(Some(SharedTank::blood(0)), mirror.clone(), 0, CHALICE_TANK);
+        assert_eq!(store, Some(SharedTank::blood(1_000)));
+        assert_eq!(settled, Some(1_000));
+        let (store, settled) =
+            reconciled(Some(SharedTank::blood(1_000)), mirror, 1_000, CHALICE_TANK);
+        assert_eq!(store, None);
+        assert_eq!(settled, Some(1_000));
+    }
+
+    #[test]
+    fn another_chalices_write_reaches_this_mirror() {
+        let stored = Some(SharedTank::blood(2_500));
+        assert_eq!(
+            reconciled(stored.clone(), Some(SharedTank::blood(0)), 0, CHALICE_TANK),
+            (None, Some(2_500))
+        );
+        // The mirror already holds the shared value: the fluids stay, the record settles.
+        assert_eq!(
+            reconciled(stored, Some(SharedTank::blood(2_500)), 2_500, CHALICE_TANK),
+            (None, Some(2_500))
+        );
+        // A missing mirror is created from the store.
+        assert_eq!(
+            reconciled(Some(SharedTank::blood(700)), None, 0, CHALICE_TANK),
+            (None, Some(700))
+        );
+    }
+
+    #[test]
+    fn an_emptied_mirror_drains_the_shared_tank() {
+        // A click drained the block's tank: the game writes `minecraft:empty` with no
+        // amount. That empty is our own, not a foreign fluid, so the store follows the
+        // mirror down to 0 instead of keeping blood that nothing holds.
+        let emptied = Some(SharedTank {
+            fluid: "minecraft:empty".to_owned(),
+            amount: 0,
+        });
+        assert_eq!(
+            reconciled(Some(SharedTank::blood(1_000)), emptied, 1_000, CHALICE_TANK),
+            (Some(SharedTank::blood(0)), Some(0))
+        );
+    }
+
+    #[test]
+    fn a_foreign_fluid_is_left_alone() {
+        let stored = Some(SharedTank::blood(1_000));
+        let mirror = Some(SharedTank {
+            fluid: "minecraft:water".to_owned(),
+            amount: 1_000,
+        });
+        assert_eq!(reconciled(stored, mirror, 0, CHALICE_TANK), (None, None));
+    }
+
+    #[test]
+    fn a_chalice_click_moves_exactly_the_room() {
+        // A 3,000 mB tank and an extractor holding 4,500 of 5,000: the tank takes 1,000.
+        assert_eq!(
+            chalice_transfer(
+                SharedTank::blood(3_000),
+                4_500,
+                CHALICE_TANK,
+                EXTRACTOR_CAPACITY
+            ),
+            (SharedTank::blood(CHALICE_TANK), 3_500)
+        );
+        // An empty extractor takes a 1,000 mB tank dry.
+        assert_eq!(
+            chalice_transfer(
+                SharedTank::blood(1_000),
+                0,
+                CHALICE_TANK,
+                EXTRACTOR_CAPACITY
+            ),
+            (SharedTank::blood(0), 1_000)
+        );
+        // A full tank and a full extractor move nothing.
+        assert_eq!(
+            chalice_transfer(
+                SharedTank::blood(CHALICE_TANK),
+                EXTRACTOR_CAPACITY,
+                CHALICE_TANK,
+                EXTRACTOR_CAPACITY
+            ),
+            (SharedTank::blood(CHALICE_TANK), EXTRACTOR_CAPACITY)
+        );
+        // A foreign fluid in the tank is not moved into the extractor.
+        let water = SharedTank {
+            fluid: "minecraft:water".to_owned(),
+            amount: 1_000,
+        };
+        assert_eq!(
+            chalice_transfer(water, 0, CHALICE_TANK, EXTRACTOR_CAPACITY),
+            (
+                SharedTank {
+                    fluid: "minecraft:water".to_owned(),
+                    amount: 1_000
+                },
+                0
+            )
+        );
+    }
+
+    #[test]
+    fn a_new_chalice_id_is_the_counter_and_saturates() {
+        assert_eq!(next_chalice_id(7), ("7".to_owned(), 8));
+        assert_eq!(next_chalice_id(0), ("0".to_owned(), 1));
+        assert_eq!(next_chalice_id(u32::MAX), (u32::MAX.to_string(), u32::MAX));
+    }
+
+    // Slice 25 (0.2.25): the chalice's autofill
+
+    #[test]
+    fn an_inactive_chalice_fills_nothing() {
+        // Upstream's `ItemBlockFluidContainer.inventoryTick` gate: the component is read
+        // before any transfer, so a tank with blood and an empty container stay apart.
+        let (tank, amounts) = autofill(
+            false,
+            SharedTank::blood(2_000),
+            &[(0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(2_000));
+        assert_eq!(amounts, vec![0]);
+    }
+
+    #[test]
+    fn a_chalice_fills_a_container_by_the_tick_rate() {
+        // `tryFillContainerForPlayer` caps one container at `mbFlowRate` (100), not at the
+        // tank's whole 2,000.
+        let (tank, amounts) = autofill(
+            true,
+            SharedTank::blood(2_000),
+            &[(0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(1_900));
+        assert_eq!(amounts, vec![100]);
+    }
+
+    #[test]
+    fn a_chalice_fills_every_container_it_can_reach() {
+        // The chalice's own override walks the whole inventory: 250 mB and two empty
+        // extractors give each 100 and leave 50 in the tank.
+        let (tank, amounts) = autofill(
+            true,
+            SharedTank::blood(250),
+            &[(0, EXTRACTOR_CAPACITY), (0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(50));
+        assert_eq!(amounts, vec![100, 100]);
+        // A third container sees the empty tank and takes nothing.
+        let (tank, amounts) = autofill(
+            true,
+            SharedTank::blood(50),
+            &[(0, EXTRACTOR_CAPACITY), (0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(0));
+        assert_eq!(amounts, vec![50, 0]);
+    }
+
+    #[test]
+    fn a_chalice_stops_when_its_tank_is_empty() {
+        // Below the tick rate the tank is the bound, not the container's cap.
+        let (tank, amounts) = autofill(
+            true,
+            SharedTank::blood(50),
+            &[(0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(0));
+        assert_eq!(amounts, vec![50]);
+    }
+
+    #[test]
+    fn a_full_container_takes_nothing() {
+        let (tank, amounts) = autofill(
+            true,
+            SharedTank::blood(1_000),
+            &[(EXTRACTOR_CAPACITY, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, SharedTank::blood(1_000));
+        assert_eq!(amounts, vec![EXTRACTOR_CAPACITY]);
+    }
+
+    #[test]
+    fn a_chalice_never_moves_another_fluid() {
+        let water = SharedTank {
+            fluid: "minecraft:water".to_owned(),
+            amount: 1_000,
+        };
+        let (tank, amounts) = autofill(
+            true,
+            water.clone(),
+            &[(0, EXTRACTOR_CAPACITY)],
+            AUTOFILL_PER_TICK,
+        );
+        assert_eq!(tank, water);
+        assert_eq!(amounts, vec![0]);
+    }
+
+    // Slice 26 (0.2.26): the chalice item as a fluid container
+
+    #[test]
+    fn a_chalice_handler_fills_an_empty_shared_tank() {
+        // The item's handler is the world-shared tank its id names: an empty one takes
+        // the resource whole up to the chalice's capacity.
+        let (tank, moved) = handler_insert(SharedTank::blood(0), CHALICE_TANK, BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(1_000));
+        assert_eq!(moved, 1_000);
+    }
+
+    #[test]
+    fn a_chalice_handler_insert_is_bounded_by_the_tanks_room() {
+        // A tank with 3,500 of 4,000 takes only 500 of an offered 1,000.
+        let (tank, moved) = handler_insert(SharedTank::blood(3_500), CHALICE_TANK, BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(4_000));
+        assert_eq!(moved, 500);
+        // A full tank takes nothing.
+        let (tank, moved) = handler_insert(SharedTank::blood(4_000), CHALICE_TANK, BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(4_000));
+        assert_eq!(moved, 0);
+    }
+
+    #[test]
+    fn a_chalice_handler_never_overfills() {
+        // More offered than the tank's whole capacity: the tank clamps, the move does not
+        // exceed it.
+        let (tank, moved) = handler_insert(SharedTank::blood(0), CHALICE_TANK, BLOOD, 9_000);
+        assert_eq!(tank, SharedTank::blood(4_000));
+        assert_eq!(moved, 4_000);
+    }
+
+    #[test]
+    fn a_chalice_handler_refuses_another_fluid() {
+        let water = SharedTank {
+            fluid: "minecraft:water".to_owned(),
+            amount: 1_000,
+        };
+        let (tank, moved) = handler_insert(water.clone(), CHALICE_TANK, BLOOD, 1_000);
+        assert_eq!(tank, water);
+        assert_eq!(moved, 0);
+        // An emptied tank holds no fluid, so it takes the new one.
+        let (tank, moved) = handler_insert(water.clamped(0), CHALICE_TANK, BLOOD, 500);
+        assert_eq!(tank, SharedTank::blood(500));
+        assert_eq!(moved, 500);
+    }
+
+    #[test]
+    fn a_chalice_handler_extracts_what_it_holds() {
+        let (tank, moved) = handler_extract(SharedTank::blood(2_000), BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(1_000));
+        assert_eq!(moved, 1_000);
+        // Never more than the tank has.
+        let (tank, moved) = handler_extract(SharedTank::blood(300), BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(0));
+        assert_eq!(moved, 300);
+        // An empty tank gives nothing.
+        let (tank, moved) = handler_extract(SharedTank::blood(0), BLOOD, 1_000);
+        assert_eq!(tank, SharedTank::blood(0));
+        assert_eq!(moved, 0);
+    }
+
+    #[test]
+    fn a_chalice_handler_extract_refuses_another_fluid() {
+        let water = SharedTank {
+            fluid: "minecraft:water".to_owned(),
+            amount: 1_000,
+        };
+        let (tank, moved) = handler_extract(water.clone(), BLOOD, 1_000);
+        assert_eq!(tank, water);
+        assert_eq!(moved, 0);
+    }
+
+    #[test]
+    fn a_chalice_draws_nothing_with_an_empty_tank() {
+        assert_eq!(chalice_surface(0, CHALICE_TANK), None);
+        assert_eq!(chalice_surface(-5, CHALICE_TANK), None);
+        assert_eq!(chalice_surface(1_000, 0), None);
+    }
+
+    #[test]
+    fn a_chalice_surface_rises_with_its_fill() {
+        let quarter = chalice_surface(1_000, CHALICE_TANK).expect("a quarter tank draws");
+        let half = chalice_surface(2_000, CHALICE_TANK).expect("a half tank draws");
+        let full = chalice_surface(4_000, CHALICE_TANK).expect("a full tank draws");
+        assert!((quarter - 0.859_375).abs() < 1e-6, "a quarter is {quarter}");
+        assert!((half - 0.906_25).abs() < 1e-6, "half is {half}");
+        assert!(quarter < half && half < full, "{quarter} {half} {full}");
+    }
+
+    #[test]
+    fn a_chalice_surface_stops_at_the_ratio_cap() {
+        let full = chalice_surface(4_000, CHALICE_TANK).expect("a full tank draws");
+        let over = chalice_surface(9_000, CHALICE_TANK).expect("an over-full tank draws");
+        let crammed = chalice_surface(9_000, 1_000).expect("a crammed tank draws");
+        assert!((full - 0.990_625).abs() < 1e-6, "full is {full}");
+        assert_eq!(full, over, "past the cap the surface stops");
+        assert!((crammed - 0.990_625).abs() < 1e-6, "crammed is {crammed}");
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 28: the Environmental Accumulator
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn clear_rain_and_lightning_follow_upstreams_is_active() {
+        // WeatherTypeClear: !(RAIN.isActive || LIGHTNING.isActive), and RAIN is
+        // isRaining && !isThundering (WeatherTypeRain), LIGHTNING is isThundering.
+        assert!(Weather::Clear.is_active(false, false));
+        assert!(!Weather::Clear.is_active(true, false));
+        assert!(!Weather::Clear.is_active(false, true));
+        assert!(!Weather::Clear.is_active(true, true));
+        assert!(!Weather::Rain.is_active(false, false));
+        assert!(Weather::Rain.is_active(true, false));
+        assert!(!Weather::Rain.is_active(true, true));
+        assert!(!Weather::Rain.is_active(false, true));
+        assert!(!Weather::Lightning.is_active(false, false));
+        assert!(Weather::Lightning.is_active(false, true));
+        assert!(Weather::Lightning.is_active(true, true));
+        assert!(Weather::Any.is_active(false, false));
+        assert!(Weather::Any.is_active(true, true));
+    }
+
+    #[test]
+    fn a_weather_change_follows_upstreams_deactivate_then_activate() {
+        // weather_container_rain.json: input CLEAR, output RAIN -> it rains.
+        assert_eq!(
+            weather_after(Weather::Clear, Weather::Rain, false, false),
+            (true, false)
+        );
+        // ... whatever the sky was: Clear.deactivate sets rain, Rain.activate keeps it.
+        assert_eq!(
+            weather_after(Weather::Clear, Weather::Rain, true, false),
+            (true, false)
+        );
+        // weather_container_clear.json: input RAIN, output CLEAR -> clear.
+        assert_eq!(
+            weather_after(Weather::Rain, Weather::Clear, true, false),
+            (false, false)
+        );
+        // A thunderstorm reads LIGHTNING, so Clear.activate stops it too.
+        assert_eq!(
+            weather_after(Weather::Any, Weather::Clear, true, true),
+            (false, false)
+        );
+        // The lightning-input recipes (not carried): LIGHTNING -> RAIN clears thunder.
+        assert_eq!(
+            weather_after(Weather::Lightning, Weather::Rain, true, true),
+            (true, false)
+        );
+        // Any changes nothing, on either side.
+        assert_eq!(
+            weather_after(Weather::Any, Weather::Any, true, true),
+            (true, true)
+        );
+    }
+
+    #[test]
+    fn the_accumulator_clock_walks_idle_processing_finished_cooldown() {
+        let idle = Clock {
+            state: ACCUMULATOR_IDLE,
+            tick: 0,
+        };
+        assert_eq!(
+            idle.step(ACCUMULATOR_COOLDOWN),
+            (idle, Due::Scan),
+            "idle looks for an item every tick"
+        );
+        let working = Clock {
+            state: ACCUMULATOR_PROCESSING,
+            tick: 3,
+        };
+        assert_eq!(
+            working.step(ACCUMULATOR_COOLDOWN),
+            (
+                Clock {
+                    state: ACCUMULATOR_PROCESSING,
+                    tick: 2
+                },
+                Due::Working
+            )
+        );
+        let last = Clock {
+            state: ACCUMULATOR_PROCESSING,
+            tick: 1,
+        };
+        assert_eq!(
+            last.step(ACCUMULATOR_COOLDOWN),
+            (
+                Clock {
+                    state: ACCUMULATOR_FINISHED,
+                    tick: 1
+                },
+                Due::Product
+            ),
+            "the hundredth tick drops the product and stays one tick more"
+        );
+        let finished = Clock {
+            state: ACCUMULATOR_FINISHED,
+            tick: 1,
+        };
+        assert_eq!(
+            finished.step(ACCUMULATOR_COOLDOWN),
+            (
+                Clock {
+                    state: ACCUMULATOR_COOLING,
+                    tick: ACCUMULATOR_COOLDOWN
+                },
+                Due::BeginCooldown
+            ),
+            "the recipe's cooldown starts after the finished state"
+        );
+        let finished = Clock {
+            state: ACCUMULATOR_FINISHED,
+            tick: 2,
+        };
+        assert_eq!(
+            finished.step(ACCUMULATOR_COOLDOWN).1,
+            Due::Waiting,
+            "the finished state waits for the client effect"
+        );
+        let cooling = Clock {
+            state: ACCUMULATOR_COOLING,
+            tick: 2,
+        };
+        assert_eq!(
+            cooling.step(ACCUMULATOR_COOLDOWN),
+            (
+                Clock {
+                    state: ACCUMULATOR_COOLING,
+                    tick: 1
+                },
+                Due::Cooling
+            )
+        );
+        let last = Clock {
+            state: ACCUMULATOR_COOLING,
+            tick: 1,
+        };
+        assert_eq!(
+            last.step(ACCUMULATOR_COOLDOWN),
+            (
+                Clock {
+                    state: ACCUMULATOR_IDLE,
+                    tick: 0
+                },
+                Due::Idle
+            )
+        );
+    }
+
+    /// One recipe as a file would state it, for the matching tests.
+    fn accumulation(
+        id: &str,
+        weather: Weather,
+        output_type: Option<&str>,
+        leaves: Weather,
+    ) -> Accumulation {
+        Accumulation {
+            id: id.to_owned(),
+            input: WEATHER_CONTAINER.to_owned(),
+            input_tag: None,
+            input_weather: weather,
+            output: WEATHER_CONTAINER.to_owned(),
+            output_count: 1,
+            output_type: output_type.map(str::to_owned),
+            output_weather: leaves,
+            duration: None,
+            cooldown: None,
+            speed: None,
+        }
+    }
+
+    #[test]
+    fn a_dropped_container_is_accumulated_only_in_the_weather_it_names() {
+        let recipes = [
+            accumulation(
+                "evilcraft:environmental_accumulator/weather_container_rain",
+                Weather::Clear,
+                Some("CLEAR"),
+                Weather::Rain,
+            ),
+            accumulation(
+                "evilcraft:environmental_accumulator/weather_container_clear",
+                Weather::Rain,
+                Some("RAIN"),
+                Weather::Clear,
+            ),
+        ];
+        // Clear weather takes the clear-sky recipe, which captures CLEAR and brings rain.
+        let taken = accumulation_for(&recipes, WEATHER_CONTAINER, &|_, _| None, false, false)
+            .expect("clear weather takes the clear recipe");
+        assert_eq!(taken.output_type.as_deref(), Some("CLEAR"));
+        assert_eq!(taken.output_weather, Weather::Rain);
+        // Rain takes the other one, which captures RAIN and clears the sky.
+        let taken = accumulation_for(&recipes, WEATHER_CONTAINER, &|_, _| None, true, false)
+            .expect("rain takes the rain recipe");
+        assert_eq!(taken.output_type.as_deref(), Some("RAIN"));
+        assert_eq!(taken.output_weather, Weather::Clear);
+        // A thunderstorm is neither: both files read a weather that is not active.
+        assert_eq!(
+            accumulation_for(&recipes, WEATHER_CONTAINER, &|_, _| None, true, true),
+            None
+        );
+        // And an item no file names is taken by none of them.
+        assert_eq!(
+            accumulation_for(&recipes, "minecraft:stick", &|_, _| None, false, false),
+            None
+        );
+        // A file's defaults are the config's.
+        assert_eq!(recipes[0].duration(), ACCUMULATOR_DURATION);
+        assert_eq!(recipes[0].cooldown(), ACCUMULATOR_COOLDOWN);
+        assert_eq!(recipes[0].speed(), ACCUMULATOR_SPEED);
+    }
+
+    #[test]
+    fn a_tag_keyed_accumulation_asks_the_game_for_membership() {
+        let mut recipe = accumulation(
+            "evilcraft:environmental_accumulator/tagged",
+            Weather::Any,
+            None,
+            Weather::Any,
+        );
+        recipe.input = String::new();
+        recipe.input_tag = Some("minecraft:coals".to_owned());
+        let in_tag = |tag: &str, item: &str| match (tag, item) {
+            ("minecraft:coals", "minecraft:coal") => Some(true),
+            ("minecraft:coals", _) => Some(false),
+            _ => None,
+        };
+        assert!(recipe.accepts(
+            "minecraft:coal",
+            in_tag("minecraft:coals", "minecraft:coal"),
+            false,
+            false
+        ));
+        assert!(!recipe.accepts(
+            "minecraft:stick",
+            in_tag("minecraft:coals", "minecraft:stick"),
+            false,
+            false
+        ));
+        // No tag table: matches nothing rather than guessing a member list.
+        assert!(!recipe.accepts("minecraft:coal", None, false, false));
+    }
+
+    #[test]
+    fn the_active_weather_is_the_one_that_reads_active() {
+        assert_eq!(active_weather(false, false), Some(Weather::Clear));
+        assert_eq!(active_weather(true, false), Some(Weather::Rain));
+        assert_eq!(active_weather(true, true), Some(Weather::Lightning));
+        // Thundering implies rain in the game; the rule reads thunder alone.
+        assert_eq!(active_weather(false, true), Some(Weather::Lightning));
+    }
+
+    #[test]
+    fn the_carried_accumulator_recipes_decode_and_name_their_weather() {
+        let recipes: Vec<Accumulation> = crate::accumulator::CARRIED
+            .iter()
+            .map(|(name, json)| {
+                crate::accumulator::decode_accumulation(name, json)
+                    .expect("a carried recipe decodes")
+            })
+            .collect();
+        assert_eq!(recipes.len(), 3);
+        for recipe in &recipes {
+            assert_eq!(recipe.input, WEATHER_CONTAINER);
+            assert_eq!(recipe.output, WEATHER_CONTAINER);
+            assert_eq!(recipe.output_count, 1);
+            assert!(recipe.output_type.is_some(), "{} names a type", recipe.id);
+            assert_eq!(recipe.duration(), ACCUMULATOR_DURATION);
+            assert_eq!(recipe.cooldown(), ACCUMULATOR_COOLDOWN);
+        }
+        let find = |name: &str| {
+            recipes
+                .iter()
+                .find(|recipe| recipe.id.ends_with(name))
+                .unwrap_or_else(|| panic!("{name} is carried"))
+        };
+        // In clear weather it captures CLEAR and brings rain...
+        let rain = find("weather_container_rain");
+        assert_eq!(rain.input_weather, Weather::Clear);
+        assert_eq!(rain.output_type.as_deref(), Some("CLEAR"));
+        assert_eq!(rain.output_weather, Weather::Rain);
+        // ... in rain it captures RAIN and clears the sky ...
+        let clear = find("weather_container_clear");
+        assert_eq!(clear.input_weather, Weather::Rain);
+        assert_eq!(clear.output_type.as_deref(), Some("RAIN"));
+        assert_eq!(clear.output_weather, Weather::Clear);
+        // ... and the lightning one needs a thunderstorm.
+        let lightning = find("weather_container_lightning");
+        assert_eq!(lightning.input_weather, Weather::Lightning);
+        assert_eq!(lightning.output_type.as_deref(), Some("LIGHTNING"));
+        assert_eq!(lightning.output_weather, Weather::Rain);
+    }
+
+    #[test]
+    fn an_accumulation_file_the_serializer_cannot_read_is_refused() {
+        let json = crate::accumulator::CARRIED[0].1;
+        // Another recipe type.
+        let other = json.replace(
+            "\"evilcraft:environmental_accumulator\"",
+            "\"evilcraft:blood_infuser\"",
+        );
+        assert!(crate::accumulator::decode_accumulation("x", &other).is_err());
+        // An unknown weather.
+        let unknown = json.replace("\"CLEAR\"", "\"STORM\"");
+        assert!(crate::accumulator::decode_accumulation("x", &unknown).is_err());
+    }
+
+    /// One NBT compound from the `Tag::compound` builder, unwrapped.
+    fn compound(value: mod_api::Tag) -> mod_api::Compound {
+        match value {
+            mod_api::Tag::Compound(data) => data,
+            other => panic!("{other:?} is not a compound"),
+        }
+    }
+
+    #[test]
+    fn a_captured_container_keeps_every_component_but_its_type() {
+        use mod_api::Tag;
+
+        let input = compound(Tag::compound([
+            (
+                CUSTOM_DATA,
+                Tag::compound([
+                    (WEATHER_TYPE_KEY, Tag::String("RAIN".into())),
+                    ("evilcraft:other", Tag::Int(7)),
+                ]),
+            ),
+            ("minecraft:damage", Tag::Int(3)),
+        ]));
+        let patch = crate::accumulator::capture_patch(Some(&input), None, Some("CLEAR"));
+        let expected = compound(Tag::compound([
+            ("minecraft:damage", Tag::Int(3)),
+            (
+                CUSTOM_DATA,
+                Tag::compound([
+                    ("evilcraft:other", Tag::Int(7)),
+                    (WEATHER_TYPE_KEY, Tag::String("CLEAR".into())),
+                ]),
+            ),
+        ]));
+        assert_eq!(
+            patch, expected,
+            "the input's keys survive, its type is replaced"
+        );
+        // No type on the output: the input's type is never copied.
+        let patch = crate::accumulator::capture_patch(Some(&input), None, None);
+        let expected = compound(Tag::compound([
+            ("minecraft:damage", Tag::Int(3)),
+            (
+                CUSTOM_DATA,
+                Tag::compound([("evilcraft:other", Tag::Int(7))]),
+            ),
+        ]));
+        assert_eq!(patch, expected);
+        // A plain input gets the output's type alone.
+        let patch = crate::accumulator::capture_patch(None, None, Some("LIGHTNING"));
+        let expected = compound(Tag::compound([(
+            CUSTOM_DATA,
+            Tag::compound([(WEATHER_TYPE_KEY, Tag::String("LIGHTNING".into()))]),
+        )]));
+        assert_eq!(patch, expected);
+        // An output with no type and an input with nothing leaves no component.
+        assert!(crate::accumulator::capture_patch(None, None, None).is_empty());
+    }
+
+    // -----------------------------------------------------------------------
+    // Slice 29: the Sanguinary Environmental Accumulator
+    // -----------------------------------------------------------------------
+
+    #[test]
+    fn the_virtual_tank_is_its_smallest_nonempty_child_times_eight() {
+        assert_eq!(virtual_amount(&[16_000; SANGUINARY_TANKS]), 128_000);
+        assert_eq!(virtual_amount(&[0; SANGUINARY_TANKS]), 0);
+        let mut amounts = [16_000; SANGUINARY_TANKS];
+        amounts[3] = 4_000;
+        assert_eq!(virtual_amount(&amounts), 32_000);
+        // An empty child is skipped, as upstream's spread-even loop skips it ...
+        let mut amounts = [16_000; SANGUINARY_TANKS];
+        amounts[0] = 0;
+        assert_eq!(virtual_amount(&amounts), 128_000);
+        // ... and a negative saved amount is not blood either.
+        amounts[0] = -5;
+        assert_eq!(virtual_amount(&amounts), 128_000);
+        // The ring must be whole before the machine runs at all.
+        let mut valid = [true; SANGUINARY_TANKS];
+        assert!(can_work(&valid));
+        valid[7] = false;
+        assert!(!can_work(&valid));
+    }
+
+    #[test]
+    fn a_sixty_thousand_mb_drain_takes_seventy_five_hundred_from_each_tank() {
+        let shares = drain_shares(60_000);
+        assert_eq!(shares, [7_500; SANGUINARY_TANKS]);
+        assert_eq!(shares.iter().sum::<i32>(), 60_000);
+    }
+
+    #[test]
+    fn an_uneven_drain_spreads_its_remainder_without_losing_a_mb() {
+        let shares = drain_shares(60_001);
+        assert_eq!(shares[0], 7_501);
+        for share in &shares[1..] {
+            assert_eq!(*share, 7_500);
+        }
+        assert_eq!(shares.iter().sum::<i32>(), 60_001);
+        // The defect this fixes: upstream gives the +1 to the first child for a zero
+        // remainder too, draining 60,001 mB for a 60,000 mB request.
+        assert_eq!(drain_shares(60_000).iter().sum::<i32>(), 60_000);
+        assert_eq!(drain_shares(0), [0; SANGUINARY_TANKS]);
+        // A negative request asks nothing.
+        assert_eq!(drain_shares(-5), [0; SANGUINARY_TANKS]);
+    }
+
+    #[test]
+    fn one_operation_costs_the_cooldown_times_fifty_mb() {
+        assert_eq!(blood_usage(1_200), 60_000);
+        assert_eq!(blood_usage(100), 5_000);
+        assert_eq!(blood_usage(0), 1, "upstream takes at least one mB");
+    }
+
+    #[test]
+    fn the_accumulate_clock_completes_on_its_hundredth_tick() {
+        assert_eq!(accumulate_tick(0, 100, true), (1, false));
+        assert_eq!(accumulate_tick(98, 100, true), (99, false));
+        assert_eq!(accumulate_tick(99, 100, true), (0, true));
+        // A tick that cannot run loses the progress.
+        assert_eq!(accumulate_tick(52, 100, false), (0, false));
+        // A zero duration completes at once (the speed upgrade's edge upstream).
+        assert_eq!(accumulate_tick(0, 0, true), (0, true));
+    }
+
+    #[test]
+    fn the_result_slot_takes_the_product_only_when_it_fits() {
+        assert!(result_fits(None, 0, WEATHER_CONTAINER, 1, 64));
+        assert!(result_fits(
+            Some(WEATHER_CONTAINER),
+            63,
+            WEATHER_CONTAINER,
+            1,
+            64
+        ));
+        assert!(!result_fits(
+            Some(WEATHER_CONTAINER),
+            64,
+            WEATHER_CONTAINER,
+            1,
+            64
+        ));
+        assert!(!result_fits(
+            Some("minecraft:stick"),
+            1,
+            WEATHER_CONTAINER,
+            1,
+            64
+        ));
     }
 }

@@ -506,6 +506,23 @@ pub fn register_commands(_host: &mut dyn ServerHost, event: &mut RegisterCommand
         "evilcraft purifier <pos:block_pos>",
         OPERATOR_LEVEL,
     ));
+    // The Entangled Chalice's readout: its id, the id's name and the shared tank.
+    event.commands.push(Command::op(
+        "evilcraft chalice <pos:block_pos>",
+        OPERATOR_LEVEL,
+    ));
+    // The Environmental Accumulator's readout: its state, clock, recipe, slot, the
+    // level's weather, its degradation counter and the dropped items around it.
+    event.commands.push(Command::op(
+        "evilcraft accumulator <pos:block_pos>",
+        OPERATOR_LEVEL,
+    ));
+    // The Sanguinary Environmental Accumulator's readout: its virtual tank over the
+    // eight blood tanks around it, the ring, the operation and its slots.
+    event.commands.push(Command::op(
+        "evilcraft sanguinary <pos:block_pos>",
+        OPERATOR_LEVEL,
+    ));
     // The forced curse draw for one Blood Chest (test scaffolding: without one, the
     // repair tick uses the level's random as upstream does). `roll = -1` disarms it.
     event.commands.push(Command::op(
@@ -541,12 +558,15 @@ pub fn run_command(host: &mut dyn ServerHost, event: &mut RunModCommandEvent<'_>
         "colossal" => crate::colossal::readout(host, source, invocation),
         "darktank" => crate::dark_tank::readout(host, source, invocation),
         "purifier" => crate::purifier::readout(host, source, invocation),
+        "chalice" => crate::chalice::readout(host, source, invocation),
+        "accumulator" => crate::accumulator::readout(host, source, invocation),
+        "sanguinary" => crate::sanguinary::readout(host, source, invocation),
         "curse" => set_curse(host, source, invocation),
         "load" => crate::infuser::load(host, source, invocation),
         "held" => held(host, source, invocation),
         _ => say(
             host,
-            "usage: /evilcraft info|blood|damage|infuser|stain|colossal|darktank|purifier|curse|load|held ..."
+            "usage: /evilcraft info|blood|damage|infuser|stain|colossal|darktank|purifier|chalice|accumulator|sanguinary|curse|load|held ..."
                 .to_owned(),
         ),
     }
@@ -621,6 +641,11 @@ fn set_blood(host: &mut dyn ServerHost, source: &CommandSource, invocation: &Com
         );
         return;
     };
+    // The Entangled Chalice's tank is shared by id: the command writes the world store (and
+    // this chalice's mirror), so every chalice carrying the id reads the same amount.
+    if crate::chalice::set_tank(host, source, pos, amount) {
+        return;
+    }
     let Some((entity, capacity)) = tanked(host, source, pos) else {
         return;
     };

@@ -17,7 +17,9 @@
 //! `minecraft:block_entity_data` ([`tank`]). A dark tank is one sixteen-bucket block entity
 //! the extractor's crouching click pours blood into ([`dark_tank`]), and the colossal blood
 //! chest is the same repair machine at the size of a hollow 3×3×3 shell ([`colossal`]).
+pub mod accumulator;
 pub mod blood;
+pub mod chalice;
 pub mod colossal;
 pub mod curse;
 pub mod dark_tank;
@@ -25,13 +27,14 @@ pub mod infuser;
 pub mod purifier;
 pub mod redstone;
 pub mod runtime;
+pub mod sanguinary;
 pub mod stain;
 pub mod tank;
 
 use mod_api::{
-    self, BlockDropsEvent, Flow, Hooks, HostSide, LevelHost, LevelTickPostEvent, LivingDeathEvent,
-    RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent, ServerHost,
-    WorldLifecycleEvent,
+    self, BlockDropsEvent, Flow, Hooks, HostSide, LevelHost, LevelSaveEvent, LevelTickPostEvent,
+    LivingDeathEvent, RegisterCommandsEvent, Registrar, RegistrationContext, RunModCommandEvent,
+    ServerHost, WorldLifecycleEvent,
 };
 
 /// The mod has no settings and no state of its own.
@@ -145,11 +148,50 @@ impl Hooks for Mod {
         r.block_container(&purifier, purifier::container());
         r.block_fluids(&purifier, purifier::tanks());
         tank::Machine::Purifier.register(r);
+
+        // The Environmental Accumulator: its own block entity type and Part (a beacon-like
+        // beam machine with one internal slot), and the recipe type its data files are
+        // written in. As with the infuser, the type is declared before its serializer, and
+        // the serializer's name is the recipe file's `type`.
+        let accumulator = r.block_key(runtime::ACCUMULATOR);
+        let kind = r
+            .block_entity_type(accumulator::ACCUMULATOR_ENTITY)
+            .blocks(&[accumulator::ACCUMULATOR_BLOCK])
+            .build();
+        r.block_entity_part(&kind, accumulator::Accumulator)
+            .expect("evilcraft declares the environmental accumulator's own block entity type");
+        r.block_container(&accumulator, accumulator::container());
+        let accumulator_item = r.item_key(runtime::ACCUMULATOR);
+        r.item_part(accumulator_item, accumulator::AccumulatorItem);
+        let container = r.item_key(runtime::WEATHER_CONTAINER);
+        r.item_part(container, accumulator::Container);
+        r.register_recipe_type(runtime::ACCUMULATOR_TYPE);
+        r.register_raw_recipe_serializer(runtime::ACCUMULATOR_TYPE, runtime::ACCUMULATOR_TYPE);
+
+        // The Sanguinary Environmental Accumulator: the accumulator that runs on blood.
+        // Its block entity holds two machine slots and four upgrade slots, its menu and
+        // screen are declared with the container, and its "tank" is the virtual tank over
+        // the eight blood tanks around it - upstream exposes no tank of its own, so no
+        // `block_fluids` here.
+        let sanguinary = r.block_key(runtime::SANGUINARY);
+        let kind = r
+            .block_entity_type(sanguinary::SANGUINARY_ENTITY)
+            .blocks(&[sanguinary::SANGUINARY_BLOCK])
+            .build();
+        r.block_entity_part(&kind, sanguinary::Sanguinary)
+            .expect("evilcraft declares the sanguinary accumulator's own block entity type");
+        r.block_container(&sanguinary, sanguinary::container());
+
+        // The Entangled Chalice: a block entity whose saved `fluids` mirror the world-shared
+        // tank its id names, one four-bucket tank for pipes, the item that carries the id,
+        // and the two crafting serializers (a fresh id, or a copied one).
+        chalice::register(r);
     }
 
     /// A broken Blood Chest or Blood Infuser drops its own item carrying the blood in its
     /// tank (`copy_tank_data`; upstream's loot tables run it on both machines).
     fn block_drops(&self, level: &dyn LevelHost, event: &mut BlockDropsEvent<'_>) -> Flow {
+        chalice::on_drops(level, event);
         tank::on_drops(level, event)
     }
 
@@ -181,6 +223,12 @@ impl Hooks for Mod {
     fn world_lifecycle(&self, _host: &mut dyn ServerHost, _event: &mut WorldLifecycleEvent<'_>) {
         redstone::clear_worlds();
         curse::clear_all();
+    }
+
+    /// The level saves: the chalice id counter goes with it (upstream's global counters are
+    /// world data too).
+    fn level_save(&self, host: &mut dyn ServerHost, _event: &mut LevelSaveEvent<'_>) {
+        chalice::on_level_save(host);
     }
 
     /// `/evilcraft info|blood|damage|held`, the harness commands (upstream has none).

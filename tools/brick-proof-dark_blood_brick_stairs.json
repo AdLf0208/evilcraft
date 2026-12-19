@@ -1,0 +1,8 @@
+{
+  "recipe": {
+    "file": "data/evilcraft/recipe/crafting/dark_blood_brick_stairs.json",
+    "expect": { "id": "evilcraft:dark_blood_brick_stairs", "count": 4 },
+    "consume": "evilcraft:dark_blood_brick",
+    "keep": true
+  }
+}

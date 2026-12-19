@@ -1,0 +1,10 @@
+{
+  "recipe": {
+    "file": "data/evilcraft/recipe/special/entangled_chalice_new.json",
+    "as": "minecraft:crafting_shaped",
+    "expect": { "id": "evilcraft:entangled_chalice", "count": 2 },
+    "consume": "evilcraft:corrupted_tear",
+    "keep": true,
+    "tag_items": { "#c:ingots/gold": "minecraft:gold_ingot" }
+  }
+}

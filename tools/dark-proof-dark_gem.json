@@ -1,0 +1,8 @@
+{
+  "recipe": {
+    "file": "data/evilcraft/recipe/crafting/dark_gem.json",
+    "expect": { "id": "evilcraft:dark_gem", "count": 9 },
+    "consume": "evilcraft:dark_block",
+    "keep": true
+  }
+}

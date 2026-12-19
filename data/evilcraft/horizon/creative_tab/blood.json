@@ -24,7 +24,16 @@
     "evilcraft:undead_fence",
     "evilcraft:undead_fence_gate",
     "evilcraft:undead_leaves",
-    "evilcraft:undead_sapling"
+    "evilcraft:undead_sapling",
+    "evilcraft:dark_brick",
+    "evilcraft:dark_brick_stairs",
+    "evilcraft:dark_blood_brick",
+    "evilcraft:dark_blood_brick_stairs",
+    "evilcraft:entangled_chalice",
+    "evilcraft:environmental_accumulator",
+    "evilcraft:sanguinary_environmental_accumulator",
+    "evilcraft:weather_container",
+    "evilcraft:environmental_accumulation_core"
   ],
   "title": "itemGroup.evilcraft"
 }
