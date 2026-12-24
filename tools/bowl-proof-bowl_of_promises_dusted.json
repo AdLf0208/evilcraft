@@ -1,0 +1,7 @@
+{
+  "recipe": {
+    "file": "data/evilcraft/recipe/crafting/bowl_of_promises_dusted.json",
+    "expect": { "id": "evilcraft:bowl_of_promises_dusted", "count": 1 },
+    "consume": "evilcraft:bowl_of_promises_empty"
+  }
+}

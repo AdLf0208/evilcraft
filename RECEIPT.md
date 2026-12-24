@@ -1,15 +1,15 @@
-# Package receipt — evilcraft 0.2.16
+# Package receipt — evilcraft 0.2.36
 
 | field | value |
 |---|---|
-| version | `0.2.16` |
+| version | `0.2.36` |
 | file | `evilcraft.hmod` |
-| bytes | 269,898 |
-| sha256 | `d3dd3c59aaa0b83407052f7f7a6416cb0799bc566f77c7243690599151180546` |
+| bytes | 442,908 |
+| sha256 | `365ed7333942d387899a4029c6b5786917262905a7c0dc7a6ab207e1420da2fa` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
-| horizon | `0a875da91dbb0fdcb7ba8c42c11341aa229af51a` |
-| horizon-mixins | `e59da9094f0c2fdda6c627fe9eff22dec6a906f0` |
+| horizon | `ee172b7b26ebc080a62d0914363e5e3c4de68c84` |
+| horizon-mixins | `4b21053b491513f3991272cca1898e39889de06c` |
 
 ## Verification of these exact bytes
 

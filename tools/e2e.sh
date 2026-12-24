@@ -171,6 +171,58 @@
 #     tier-0 window is the differential, `SELFTEST=fermented` inverts the output equality, and
 #     the package-less control has no infuser to place.
 #
+# Slice 20 (0.2.20) — the dark-gem chain's root:
+#  AV the infuser reads `recipes 20/20`; a `dark_gem` at tier 0 becomes one
+#     `evilcraft:dark_power_gem` for exactly 250 mB in 200 ticks, and a stick in the same
+#     machine and window is untouched. `SELFTEST=powergem` inverts the output equality.
+#
+#  AW the bowl chain (0.2.21): three Dark Power Gems craft the empty bowl and two Crushed
+#     Dark Gems dust it (the dialect prover, one spec per crafting file); the dusted bowl
+#     infuses at tier 3 into `bowl_of_promises_tier3@1` for exactly 5,000 mB over 1,000
+#     ticks with the readout at `recipes 25/25`, and the same bowl in a promise-less
+#     machine makes `bowl_of_promises_tier0` (the tier-selection differential).
+#     `SELFTEST=bowl` inverts the tier-3 output equality.
+#
+#  AX the dark-gem block pair (0.2.22): nine Dark Gems craft a Dark Block and nine Dark
+#     Power Gems a Dark Power Gem Block (the prover); the Dark Block is placed, read back
+#     and mined in survival, and the *mined* block is unpacked by the jar's reverse recipe
+#     into nine Dark Gems; the infuser then reads `recipes 25/25` and a Dark Block becomes
+#     a Dark Power Gem Block for exactly 2,250 mB over 1,800 ticks at tier 0, which places
+#     and reads back. `SELFTEST=darkblock` inverts the nine-gem count.
+#
+#  AY the dark brick set (0.2.23): four stone bricks around a Dark Block craft four Dark
+#     Bricks (the prover; the inventory count is asserted), the brick is placed, read back
+#     and mined in survival, and six bricks craft four stairs. A Dark Brick then infuses
+#     at tier 2 into `dark_blood_brick@1` for exactly 1,000 mB over 250 ticks (the readout
+#     at `recipes 26/26`), the blood brick places and drops itself in survival, and six of
+#     them craft four stairs. `SELFTEST=darkbrick` inverts the four-brick count.
+#
+#  AZ the Entangled Chalice (0.2.24): the tank is world data keyed by the string id the
+#     item carries. The `_new` serializer crafts a pair with no id; the first placement
+#     mints one (stamping the held twin), and `_copy` gives two more chalices the center
+#     one's id - so two placed chalices of one id read one tank (2,500 mB written through
+#     one) while a fresh chalice of its own id reads 0; a chalice broken in survival drops
+#     an item carrying the id and places back at the shared 2,500; an extractor click
+#     drains the tank and the twin sees it; the empty-hand click shows the tank's name.
+#     `SELFTEST=chalice` inverts the shared equality.
+#
+#  BA the chalice's autofill (0.2.25): a carried chalice tops up the fluid
+#     containers in the player's inventory from its shared tank, 100 mB a tick
+#     each, once it is activated by a crouching right-click (upstream's
+#     `evilcraft:activated` component). An unactivated chalice moves nothing;
+#     a chalice of another id fills nothing even while the first id's tank
+#     holds blood. `SELFTEST=autofill` inverts the extractor-amount equality.
+#
+#  BB the chalice item as a fluid container (0.2.26): the item answers the
+#     pin's `ITEM_FLUIDS` capability with one tank over its world-shared store
+#     (upstream's `ItemEntangledChalice.FluidHandler`), and the chalice block's
+#     click runs the generic container interaction before its extractor path
+#     (`BlockEntangledChalice.useItemOn`). A carried chalice of an id holding
+#     1,000 mB clicked on a chalice block of another id moves the 1,000 into
+#     that block's tank (the item's id then reads 0), the reverse click fills it
+#     back, and a third id's chalice takes the blood into its own tank without
+#     touching the first. `SELFTEST=chalicehandler` inverts the moved amount.
+#
 # The previous package (0.2.3) is the third leg: the same bow kill with the same package's
 # `/evilcraft held` reads 0 mB, which is the gap slice 4 closes. `OLD_GAME` names that
 # game (the launcher's export of the 0.2.3 build).
@@ -183,7 +235,7 @@
 #
 # FORMAT (2026-11-18): this port is one flat SDK package, so the code and the content
 # travel together. `GAME` must be the game the **launcher** built from this package
-# (`ports/tools/launcher-game.sh run evilcraft` supplies it, with `CTL`, `CONTROL_GAME`
+# (`ports/tools/gh-slice.sh (hosted) evilcraft` supplies it, with `CTL`, `CONTROL_GAME`
 # and `RES`); there is no `--dev-mod` any more.
 #
 # CONTROL=1 (the launcher exports `CONTROL_GAME`) runs the whole scenario on the same Nightly
@@ -196,8 +248,20 @@
 # SELFTEST=anvil flips D2's anvil count and SELFTEST=extractor flips E2's split,
 # SELFTEST=comparator flips AK's 2,000 mB reading, SELFTEST=curse flips AL's roll-0
 # assertion, SELFTEST=wood flips AM's block-name equality, SELFTEST=undeadinfuse flips
-# AO's dead-bush output equality and SELFTEST=fermented flips AP's spider-eye output equality
-# (each must FAIL), proving the scenarios can fail.
+# AO's dead-bush output equality, SELFTEST=fermented flips AP's spider-eye output equality
+# and SELFTEST=waxed flips AQ's tag-keyed coal output equality (each must FAIL), proving
+# the scenarios can fail. SELFTEST=corrupted flips AR's corrupted-tear output equality,
+# SELFTEST=bloody flips AS's bloody-cobblestone output equality and SELFTEST=acceptor
+# flips AT's iron-acceptor output equality. SELFTEST=worldgen flips AU's generated-ore
+# count equality. SELFTEST=powergem flips AV's dark-power-gem output equality and
+# SELFTEST=bowl flips AW's tier-3 bowl output equality; SELFTEST=darkblock flips AX's
+# nine-gem count, SELFTEST=darkbrick flips AY's four-brick count, SELFTEST=chalice
+# flips AZ's shared-tank equality, SELFTEST=autofill flips BA's extractor amount and
+# SELFTEST=chalicehandler flips BB's moved amount.
+# SELFTEST=accumulator flips BD's first captured weather-container type,
+# SELFTEST=sanguinary flips BE's spent amount, SELFTEST=furnace flips BF's spent amount,
+# SELFTEST=reanimator flips BG's spent amount, SELFTEST=boxdisplay flips BI's drawn count,
+# SELFTEST=boxlid flips BJ's lid equality and SELFTEST=boxbeam flips BK's beam count.
 # Phase I is the
 # infuser's own differential: the same machine, the same bone and a full tank do nothing at
 # tier 0 and infuse at tier 3. Phase P is the tank's differential: a chest broken with nothing
@@ -214,9 +278,9 @@ export LC_ALL=C
 
 CONTROL=${CONTROL:-0}
 
-CLONE=${CLONE:-$(cd "$(dirname "$0")/../../.." && pwd)}
+CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
 PORT=$CLONE/ports/evilcraft
-PIN_BIN=$CLONE/ports/_shared/bin/horizon-1d63e0a5
+PIN_BIN=$CLONE/ports/_shared/bin/horizon-ee172b7
 CTL=${CTL:-}
 GAME=${GAME:-}
 CONTROL_GAME=${CONTROL_GAME:-}
@@ -237,14 +301,23 @@ OLD14_WORLD=EvilCraftOld14
 # before the launcher rebuild), like the 0.2.3, 0.2.9 and 0.2.14 ones.
 OLD15_GAME=${OLD15_GAME:-${GAME:+$(dirname "$GAME")/../evilcraft-0.2.15/horizon-client}}
 OLD15_WORLD=EvilCraftOld15
-RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.3}}
+RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.4.1}}
 SOCK=${SOCK:-/tmp/opencode/evilcraft-e2e.sock}
-SELFTEST=${SELFTEST:-0}
+# The hosted template drives the inverted leg as REGFILTER_SELFTEST=1; this harness's
+# name for the same trigger is SELFTEST (1 flips phase C). Accept either spelling.
+SELFTEST=${SELFTEST:-${REGFILTER_SELFTEST:-0}}
 # The previous package's leg runs with the default scenario only (it is a second launch and
 # the control/selftest logs are about their own phases).
 OLD=${OLD:-$([ "$SELFTEST" = 0 ] && [ "${CONTROL:-0}" = 0 ] && echo 1 || echo 0)}
 OLD14=${OLD14:-$([ "$SELFTEST" = 0 ] && [ "${CONTROL:-0}" = 0 ] && echo 1 || echo 0)}
 OLD15=${OLD15:-$([ "$SELFTEST" = 0 ] && [ "${CONTROL:-0}" = 0 ] && echo 1 || echo 0)}
+# Hosted (gh-slice) exports only the current and control games: a previous-package leg
+# runs only when its export sits beside GAME (the local cp -al pattern above); absent
+# exports skip the leg instead of failing the hosted run.
+[ -n "$OLD_GAME" ] && [ -x "$OLD_GAME" ] || OLD=0
+[ -n "$LEGACY_GAME" ] && [ -x "$LEGACY_GAME" ] || LEGACY=0
+[ -n "$OLD14_GAME" ] && [ -x "$OLD14_GAME" ] || OLD14=0
+[ -n "$OLD15_GAME" ] && [ -x "$OLD15_GAME" ] || OLD15=0
 KEEP=${KEEP:-0}
 WORLD=EvilCraftE2E
 OLD_WORLD=EvilCraftOld
@@ -452,15 +525,37 @@ give_to() { # give_to X Y Z ITEM
 }
 
 # Open a machine's menu and check the slot count of the mod's own slots (300+).
-open_menu() { # x y z expected-slots
+# The dimension is the fifth argument: the arena phases are in the End, a machine
+# built in the Overworld (the accumulators) passes minecraft:overworld.
+open_menu() { # x y z expected-slots [dimension]
     # Stand beside the chest first: a click reaches four blocks, and the kill leg
     # leaves the player at the far end of the arena.
-    ctl command "execute in minecraft:the_end run tp @s $(( $1 - 2 )).5 $2 $3.5" >/dev/null
+    ctl command "execute in ${5:-minecraft:the_end} run tp @s $(( $1 - 2 )).5 $2 $3.5" >/dev/null
     ctl wait 6 >/dev/null
     ctl look-at-block "$1" "$2" "$3" >/dev/null 2>&1 || true
-    ctl interact "$1" "$2" "$3" >/dev/null || fail "the click did not open the chest"
-    ctl wait-for screen container --timeout 10 >/dev/null \
-        || fail "the chest did not open a menu (screen=$(ctl state | jq -r '.screen // ""'))"
+    # The clicked face is explicit: the stand spot is always west of the block, so
+    # the click never depends on where the aim ray happened to land. A busy server
+    # can swallow the click's menu packet, so a menu that does not open is clicked
+    # again, bounded three times - and only while the screen is still `playing`, so
+    # a retry can never click inside a menu that did open (run 51426656437 lost a
+    # Spirit Furnace menu this way).
+    local out st attempt opened=0
+    for attempt in 1 2 3; do
+        out=$(ctl interact "$1" "$2" "$3" west 2>&1) \
+            || fail "the click did not open the chest: $(tr -d '\n' <<<"$out" | cut -c1-200)"
+        if ctl wait-for screen container --timeout 20 >/dev/null; then
+            opened=1
+            break
+        fi
+        st=$(ctl state)
+        [ "$(jq -r '.screen // ""' <<<"$st")" = playing ] || break
+        echo "  the menu did not open on click $attempt; clicking again" >&2
+        ctl wait 4 >/dev/null
+    done
+    if [ "$opened" != 1 ]; then
+        st=$(ctl state)
+        fail "the chest did not open a menu (screen=$(jq -r '.screen // ""' <<<"$st") target=$(jq -c '.target' <<<"$st") dim=$(jq -r '.server.dimension' <<<"$st") pos=$(jq -c '.player.position' <<<"$st") interact=$(tr -d '\n' <<<"$out" | cut -c1-160))"
+    fi
     local slots
     slots=$(ctl screen | jq '[.slots[] | select(.slot >= 300)] | length' 2>/dev/null || echo 0)
     [ "$slots" = "$4" ] || fail "the menu shows $slots slots, expected $4"
@@ -750,12 +845,24 @@ infuse() { # input output count cost ticks
 # reply (`block`, `drops`, `picked_up`, `items_left_on_ground`), which is the server's own
 # count of what the loot tables rolled.
 break_survival() { # x y z block [tool]
-    local x=$1 y=$2 z=$3 block=$4 tool=${5:-minecraft:diamond_pickaxe} held name
-    ctl command "execute in minecraft:the_end run tp @s $((x - 3)).5 101 $((z + 1)).5" >/dev/null
-    ctl wait 6 >/dev/null
-    held=$(ctl inventory | jq -r '.held.item // ""')
-    [ "$held" = "$tool" ] || fail "the $tool is not in hand: '$held'"
-    BREAK=$(ctl break "$x" "$y" "$z") || fail "$block did not break"
+    local x=$1 y=$2 z=$3 block=$4 tool=${5:-minecraft:diamond_pickaxe} held name attempt
+    # A hostile mob between the player and the block eats the attack (measured
+    # 2026-12-20: the reanimator break of run 50639487942 failed right after the
+    # egg-spawned zombie); clear the zombies near the site first.
+    ctl command "execute in minecraft:the_end run kill @e[type=minecraft:zombie,distance=..6]" >/dev/null 2>&1 || true
+    ctl wait 4 >/dev/null
+    for attempt in 1 2 3; do
+        ctl command "execute in minecraft:the_end run tp @s $((x - 3)).5 101 $((z + 1)).5" >/dev/null
+        ctl wait 6 >/dev/null
+        held=$(ctl inventory | jq -r '.held.item // ""')
+        [ "$held" = "$tool" ] || fail "the $tool is not in hand: '$held'"
+        if BREAK=$(ctl break "$x" "$y" "$z"); then
+            name=$(block_name "$x" "$y" "$z")
+            [ "$name" = "minecraft:air" ] && break
+        fi
+        echo "  ctl break attempt $attempt did not land yet: $(tr -d '\n' <<<"${BREAK:-}" | cut -c1-240)" >&2
+        ctl wait 10 >/dev/null
+    done
     ctl wait 10 >/dev/null
     name=$(block_name "$x" "$y" "$z")
     [ "$name" = "minecraft:air" ] || fail "$block is still $name after mining"
@@ -915,20 +1022,29 @@ kill_with_bow() { # x z
     [ "$zombies" = 0 ] || fail "the arena still holds $zombies zombies, so the target is ambiguous"
     ctl summon minecraft:zombie "$x" 101 "$z" >/dev/null || fail "cannot summon a zombie at $x,101,$z"
     ctl wait 8 >/dev/null
+    # Pin the target: an AI zombie walks during the draw and the arrows miss (measured
+    # 2026-12-21, run 50779856411: eight arrows left it at 10.16 HP). Slowness keeps its
+    # AI - a `NoAI` mob takes no projectile damage at this pin - while it stays in place.
+    ctl command "execute in minecraft:the_end run effect give @e[type=minecraft:zombie,limit=1] minecraft:slowness 120 10 true" >/dev/null
+    ctl wait 4 >/dev/null
     id=$(ctl entities 20 minecraft:zombie | jq -r '.entities[0].id // ""')
     [ -n "$id" ] || fail "the zombie is not among the entities: $(ctl entities 20 | jq -c '.entities[0:3]')"
     # A fresh zombie carries 20 HP: the readout prints it as `20.0`, so compare numerically.
     [ "$(ctl entities 20 minecraft:zombie | jq -r '.entities[0].health == 20')" = true ] \
         || fail "the summoned zombie has $(ctl entities 20 minecraft:zombie | jq -r '.entities[0].health') HP, expected a fresh 20"
-    for i in $(seq 1 8); do
+    for i in $(seq 1 12); do
         id=$(ctl entities 20 minecraft:zombie | jq -r '.entities[0].id // ""')
         [ -n "$id" ] || break
+        # Keep the target on the arena floor: a knockbacked zombie once left it and died
+        # in the void credited to nobody (run 49681748267), and the centre cell did not
+        # stop it (run 49874782313: the bow "killed" it, the extractor read 0).
+        ctl command "execute in minecraft:the_end run tp @e[type=minecraft:zombie,limit=1] $x 101 $z" >/dev/null
         ctl look-at-entity "$id" >/dev/null 2>&1 || true
         ctl use-item --hold 1.2 >/dev/null 2>&1 || true
         ctl wait 10 >/dev/null
     done
     [ "$(ctl entities 20 minecraft:zombie | jq -r '.entities | length')" = 0 ] \
-        || fail "the zombie survived eight arrows: $(ctl entities 20 | jq -c '.entities[0:3]')"
+        || fail "the zombie survived twelve arrows: $(ctl entities 20 | jq -c '.entities[0:3]')"
     echo "  the carried bow killed the zombie at $x,101,$z" >&2
 }
 
@@ -958,7 +1074,7 @@ old_leg() {
     launch "$OLD_WORLD" "$OLD_GAME"
     arena
     arm_bow
-    kill_with_bow 206.5 10.5
+    kill_with_bow 202.5 6.5
     ctl select 9 >/dev/null
     ctl wait 4 >/dev/null
     held_blood "0.2.3 package"
@@ -1117,7 +1233,7 @@ TICKS=$((TIME - TICKS_START))
 CURED=$((DAMAGE_BEFORE - SLOT0_DAMAGE))
 SPENT=$((TANK_BEFORE - TANK))
 if [ "$SELFTEST" = 1 ]; then
-    echo "(selftest: asserting the pickaxe was not repaired)"
+    echo "(selftest, must fail) asserting the pickaxe was not repaired"
     CURED=0
 fi
 [ "$CURED" -gt 0 ] || fail "the pickaxe was not repaired in $TICKS ticks (damage $SLOT0_DAMAGE)"
@@ -1231,6 +1347,7 @@ esac
 say "evilcraft damage $SX 101 0 3 0"
 ctl wait 8 >/dev/null
 
+if [ "$LEGACY" = 1 ]; then
 echo "== E2: a legacy stack of two extractors is split before any drain (review finding 2) =="
 # The extractor is unstackable now (`max_stack_size = 1`), but a save made before that fix —
 # written by the 0.2.9 package in `legacy_leg` — holds one stack of N with the amount stored
@@ -1281,6 +1398,11 @@ held_blood "the other extractor"
     || fail "the drain wrote $HELD_BLOOD mB onto the second extractor, expected 0"
 echo "  the crouching click drew 1,000 mB into one extractor (4,000 -> 5,000); the other still holds 0 mB"
 ctl command "execute in minecraft:the_end run setblock $EX2 101 $EZ2 minecraft:air" >/dev/null
+else
+# Without the 0.2.9 export beside GAME (the hosted layout) there is no legacy stack to
+# split: E2 is a previous-package leg, skipped with the legacy_leg that writes its save.
+echo "== E2: skipped (no legacy 0.2.9 export beside GAME; hosted layout) =="
+fi
 
 echo "== E: a player kill fills a carried Blood Extractor =="
 ctl command "clear @s" >/dev/null
@@ -1341,11 +1463,15 @@ place_chest "$IX" 101 0 "$INFUSER"
 infuser "$IX" 101 0
 [ "$TANK" = 0 ] || fail "a fresh infuser holds $TANK mB, expected 0"
 [ "$TIER" = 0 ] || fail "a fresh infuser is tier $TIER, expected 0"
-# The jar's ten `convenience/` infusions plus `base/blook`, `base/undead_sapling` and
-# `base/reinforced_undead_planks` (13 as of slice 16), and the machine reads every one of
-# them (`recipes_of_type`). The 0.2.14/0.2.15 legs at the start of the default run read
-# 10/10 and 12/12.
-[ "$CARRIED" = 13 ] || fail "the package claims $CARRIED carried recipes, expected 13"
+# The jar's ten `convenience/` infusions, `base/blook`, `base/undead_sapling`,
+# `base/reinforced_undead_planks`, the three waxed-coal/potash convenience files
+# (0.2.17), the three files carried in 0.2.18 (`base/bloody_cobblestone`,
+# `base/corrupted_tear`, `core/promise_acceptor_iron`), `base/dark_power_gem`
+# (0.2.20) and the four `core/bowl_of_promises_tier0..3` files (0.2.21) — 24 as of
+# 0.2.21 — and the
+# machine reads every one of them (`recipes_of_type`). The
+# 0.2.14/0.2.15 legs at the start of the default run read 10/10 and 12/12.
+[ "$CARRIED" = 26 ] || fail "the package claims $CARRIED carried recipes, expected 26"
 [ "$RECIPES" = "$CARRIED" ] || fail "the infuser reads $RECIPES of its $CARRIED recipe files, so the recipe type did not load"
 [ "$OUT_ITEM" = "empty" ] || fail "a fresh infuser holds $OUT_ITEM in its result slot"
 echo "  block $(block_name "$IX" 101 0), $RECIPES/$CARRIED recipe files in force"
@@ -1412,9 +1538,9 @@ infuse minecraft:zombie_head minecraft:creeper_head 1 5000 1000
 infuse minecraft:book evilcraft:blook 1 500 500
 
 echo "== AO: the two undead-tree infusions (the loop 0.2.14 opened) =="
-# The readout is the proof that all thirteen files are in force, not just that they decode.
+# The readout is the proof that all sixteen files are in force, not just that they decode.
 infuser "$IX" 101 0
-[ "$CARRIED" = 13 ] || fail "the package claims $CARRIED carried recipes, expected 13"
+[ "$CARRIED" = 26 ] || fail "the package claims $CARRIED carried recipes, expected 26"
 [ "$RECIPES" = "$CARRIED" ] \
     || fail "the infuser reads $RECIPES of its $CARRIED recipe files, so the recipe type did not load"
 echo "  infuser reads $RECIPES/$CARRIED recipe files (the two undead-tree files included)"
@@ -1510,6 +1636,178 @@ fi
     || fail "the infusion left $TANK mB, expected $((TANK_BEFORE - 1500)) (1,500 mB spent)"
 echo "  tier 2: spider_eye -> fermented_spider_eye@1 for 1,500 mB in 500 ticks, tank $TANK"
 take_output minecraft:fermented_spider_eye 1
+
+echo "== AQ: a coal is waxed for 375 mB in 100 ticks at tier 1 (the tag-keyed file) =="
+# `convenience/evilcraft_blood_waxed_coal.json` names a **tag** as its input
+# (`#minecraft:coals`), not an item: the one carried file whose match is the game's tag
+# answer. That is also the assertion that can fail — a machine that matched by name
+# would infuse nothing, because the recipe's `input` is empty.
+load_slot "$IX" 101 0 3 empty
+load_slot "$IX" 101 0 1 minecraft:coal
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 240 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 0 ] || fail "the machine is tier $TIER before the promise, expected 0"
+[ "$IN_ITEM" = minecraft:coal ] || fail "tier 0 consumed the coal ($IN_ITEM@$IN_COUNT)"
+[ "$OUT_ITEM" = empty ] || fail "tier 0 made $OUT_ITEM from coal"
+[ "$TANK" = "$TANK_CAPACITY" ] || fail "tier 0 spent $((TANK_CAPACITY - TANK)) mB on coal"
+echo "  240 ticks at tier 0: the coal is untouched, no product, $TANK mB left"
+# The same coal on a tier-1 machine: the file's declared tier. The tag match is what
+# makes this an infusion at all.
+load_slot "$IX" 101 0 3 evilcraft:promise_tier_1
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 1 ] || fail "the tier-1 promise left the machine at tier $TIER"
+TANK_BEFORE=$TANK
+ctl wait 140 >/dev/null
+infuser "$IX" 101 0
+COAL_WANT=evilcraft:blood_waxed_coal
+[ "$OUT_ITEM" = "$COAL_WANT" ] \
+    || fail "a coal became $OUT_ITEM at tier 1, expected $COAL_WANT (the #minecraft:coals tag match)"
+if [ "$SELFTEST" = waxed ]; then
+    echo "  SELFTEST: asserting the coal was not infused (this must fail)"
+    [ "$OUT_ITEM" != "$COAL_WANT" ] \
+        || fail "SELFTEST flipped: the coal became $COAL_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT waxed coals, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the coal survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = "$((TANK_BEFORE - 375))" ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_BEFORE - 375)) (375 mB spent)"
+echo "  tier 1: coal (a #minecraft:coals member) -> blood_waxed_coal@1 for 375 mB in 100 ticks, tank $TANK"
+take_output evilcraft:blood_waxed_coal 1
+# The differential: a stick is not a `#minecraft:coals` member, so the same file refuses
+# it at the same tier — the tag is consulted, not just the tier.
+load_slot "$IX" 101 0 1 minecraft:stick
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 240 >/dev/null
+infuser "$IX" 101 0
+[ "$IN_ITEM" = minecraft:stick ] || fail "a stick was consumed ($IN_ITEM@$IN_COUNT)"
+[ "$OUT_ITEM" = empty ] || fail "a stick was infused into $OUT_ITEM"
+[ "$TANK" = "$TANK_CAPACITY" ] || fail "a stick spent $((TANK_CAPACITY - TANK)) mB"
+echo "  240 ticks at tier 1: a stick is not a #minecraft:coals member, nothing infused, $TANK mB left"
+load_slot "$IX" 101 0 1 empty
+load_slot "$IX" 101 0 3 empty
+
+echo "== AR: a ghast tear is corrupted for 10,000 mB over 500 ticks at tier 3 =="
+# `base/corrupted_tear.json` (0.2.18): both ids are vanilla/registered, the cost is
+# exactly a full tank. Tier 0 is the differential; SELFTEST=corrupted inverts AR's
+# own output equality.
+load_slot "$IX" 101 0 3 empty
+load_slot "$IX" 101 0 1 minecraft:ghast_tear
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 560 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 0 ] || fail "clearing the promise left the machine at tier $TIER, expected 0"
+[ "$IN_ITEM" = minecraft:ghast_tear ] \
+    || fail "tier 0 consumed the ghast tear ($IN_ITEM@$IN_COUNT)"
+[ "$OUT_ITEM" = empty ] || fail "tier 0 made $OUT_ITEM from a ghast tear"
+[ "$TANK" = "$TANK_CAPACITY" ] \
+    || fail "tier 0 spent $((TANK_CAPACITY - TANK)) mB on the ghast tear"
+echo "  560 ticks at tier 0: the ghast tear is untouched, no product, $TANK mB left"
+load_slot "$IX" 101 0 3 evilcraft:promise_tier_3
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 3 ] || fail "the tier-3 promise left the machine at tier $TIER"
+TANK_BEFORE=$TANK
+ctl wait 560 >/dev/null
+infuser "$IX" 101 0
+TEAR_WANT=evilcraft:corrupted_tear
+[ "$OUT_ITEM" = "$TEAR_WANT" ] \
+    || fail "a ghast tear became $OUT_ITEM at tier 3, expected $TEAR_WANT"
+if [ "$SELFTEST" = corrupted ]; then
+    echo "  SELFTEST: asserting the ghast tear was not corrupted (this must fail)"
+    [ "$OUT_ITEM" != "$TEAR_WANT" ] \
+        || fail "SELFTEST flipped: the ghast tear became $TEAR_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT corrupted tears, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the ghast tear survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = "$((TANK_BEFORE - 10000))" ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_BEFORE - 10000)) (10,000 mB spent)"
+echo "  tier 3: ghast_tear -> corrupted_tear@1 for 10,000 mB in 500 ticks, tank $TANK"
+take_output evilcraft:corrupted_tear 1
+
+echo "== AS: a mossy cobblestone becomes bloody cobblestone for 500 mB in 250 ticks at tier 0 =="
+# `base/bloody_cobblestone.json` (0.2.18) has no tier field, so a promise-less machine
+# runs it; plain cobblestone is the differential (the file names mossy). The product is
+# a block: it is placed and read back, as AM places the undead log.
+load_slot "$IX" 101 0 3 empty
+load_slot "$IX" 101 0 1 minecraft:cobblestone
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 300 >/dev/null
+infuser "$IX" 101 0
+[ "$IN_ITEM" = minecraft:cobblestone ] || fail "plain cobblestone was consumed ($IN_ITEM@$IN_COUNT)"
+[ "$OUT_ITEM" = empty ] || fail "plain cobblestone was infused into $OUT_ITEM"
+[ "$TANK" = "$TANK_CAPACITY" ] || fail "plain cobblestone spent $((TANK_CAPACITY - TANK)) mB"
+echo "  300 ticks at tier 0: plain cobblestone is untouched, no product, $TANK mB left"
+load_slot "$IX" 101 0 1 minecraft:mossy_cobblestone
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+TANK_BEFORE=$TANK
+ctl wait 300 >/dev/null
+infuser "$IX" 101 0
+BLOODY_WANT=evilcraft:bloody_cobblestone
+[ "$OUT_ITEM" = "$BLOODY_WANT" ] \
+    || fail "a mossy cobblestone became $OUT_ITEM at tier 0, expected $BLOODY_WANT"
+if [ "$SELFTEST" = bloody ]; then
+    echo "  SELFTEST: asserting the mossy cobblestone was not infused (this must fail)"
+    [ "$OUT_ITEM" != "$BLOODY_WANT" ] \
+        || fail "SELFTEST flipped: the mossy cobblestone became $BLOODY_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT bloody cobblestone, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the mossy cobblestone survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = "$((TANK_BEFORE - 500))" ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_BEFORE - 500)) (500 mB spent)"
+echo "  tier 0: mossy_cobblestone -> bloody_cobblestone@1 for 500 mB in 250 ticks, tank $TANK"
+take_output evilcraft:bloody_cobblestone 1
+# `ctl place` takes the item from the hotbar; the taken output sits in the main
+# inventory, so put the block in hand the way AM's second log is given.
+ctl command "item replace entity @s hotbar.0 with $BLOODY_WANT 1" >/dev/null
+ctl wait 4 >/dev/null
+# Cell west of the infuser, in the arena chunk the scenario already loaded (a cell in
+# the next chunk east read "no visible face": its floor setblock landed before the
+# chunk loaded). Teleport first so the chunk is in, then set the floor.
+BLOODY_X=$((IX - 2)); BLOODY_Y=101; BLOODY_Z=0
+ctl command "execute in minecraft:the_end run tp @s $BLOODY_X.5 101 $((BLOODY_Z + 2)).5" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BLOODY_X 100 $BLOODY_Z minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BLOODY_X $BLOODY_Y $BLOODY_Z minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=!player,distance=..8]" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block "$BLOODY_X" 100 "$BLOODY_Z" up >/dev/null 2>&1 || true
+reply=$(ctl place "$BLOODY_X" "$BLOODY_Y" "$BLOODY_Z" --item "$BLOODY_WANT" 2>&1) \
+    || fail "ctl place $BLOODY_WANT failed: $(tr -d '\n' <<<"$reply" | cut -c1-200)"
+ctl wait 10 >/dev/null
+BLOODY_NAME=$(block_name "$BLOODY_X" "$BLOODY_Y" "$BLOODY_Z")
+echo "  placed at $BLOODY_X,$BLOODY_Y,$BLOODY_Z: name '$BLOODY_NAME'"
+[ "$BLOODY_NAME" = "$BLOODY_WANT" ] || fail "the placed block is '$BLOODY_NAME', expected $BLOODY_WANT"
+
+echo "== AT: an iron block becomes an iron promise acceptor for 10,000 mB over 500 ticks at tier 0 =="
+# `core/promise_acceptor_iron.json` (0.2.18): the one acceptor file that fits the tank.
+# Gold (40,000 mB) and diamond (160,000 mB) stay uncarried. SELFTEST=acceptor inverts AT.
+load_slot "$IX" 101 0 1 minecraft:iron_block
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+TANK_BEFORE=$TANK
+ctl wait 560 >/dev/null
+infuser "$IX" 101 0
+ACC_WANT=evilcraft:promise_acceptor_iron
+[ "$OUT_ITEM" = "$ACC_WANT" ] \
+    || fail "an iron block became $OUT_ITEM at tier 0, expected $ACC_WANT"
+if [ "$SELFTEST" = acceptor ]; then
+    echo "  SELFTEST: asserting the iron block was not infused (this must fail)"
+    [ "$OUT_ITEM" != "$ACC_WANT" ] \
+        || fail "SELFTEST flipped: the iron block became $ACC_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT iron acceptors, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the iron block survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = "$((TANK_BEFORE - 10000))" ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_BEFORE - 10000)) (10,000 mB spent)"
+echo "  tier 0: iron_block -> promise_acceptor_iron@1 for 10,000 mB in 500 ticks, tank $TANK"
+take_output evilcraft:promise_acceptor_iron 1
+load_slot "$IX" 101 0 1 empty
+load_slot "$IX" 101 0 3 empty
 
 echo "== M: the container slot empties a filled extractor into the tank =="
 say "evilcraft blood $IX 101 0 0"
@@ -1681,7 +1979,10 @@ ctl wait 6 >/dev/null
 ctl messages 8 | jq -r '.chat[]' | grep -q 'EC_SURVIVAL' \
     || fail "the player is not in survival, so the survival kill leg proves nothing"
 arm_bow
-kill_with_bow 206.5 10.5
+# Arena centre, not the old (206.5, 10.5) corner cell: 1.5 blocks from the floor's east
+# edge, a knockbacked zombie fell into the void on the slow hosted tick rate and died
+# credited to nobody (run 49681748267: the bow "killed" it, the extractor read 0).
+kill_with_bow 202.5 6.5
 ctl select 9 >/dev/null
 ctl wait 6 >/dev/null
 held_blood "bow kill"
@@ -1743,15 +2044,31 @@ ctl wait 4 >/dev/null
 arrow_line
 grep -qF "Owner: $SKEL_UUID" <<<"$ARROW_LINE" \
     || fail "the arrow is not the skeleton's: expected Owner $SKEL_UUID, read '$ARROW_LINE'"
-ctl command "execute in minecraft:the_end run tp @e[type=minecraft:zombie,limit=1] 206.5 101 10.5" >/dev/null
-ctl wait 2 >/dev/null
-ctl command "data merge entity @e[type=minecraft:arrow,limit=1] {Motion:[-2.0,0.0,0.0]}" >/dev/null \
-    || fail "the skeleton's arrow does not fly"
-for _ in $(seq 1 20); do
-    ctl wait 4 >/dev/null
-    [ "$(ctl entities 30 minecraft:zombie | jq -r '.entities | length')" = 0 ] && break
+# Fire, with the arrow summoned from the zombie's own position: a pin-then-fire
+# races the zombie's walk. On the hosted tick rate one command round trip is tens
+# of ticks, and the AI zombie walks ~0.23 blocks a tick toward the player, so it
+# left the point-arrow's hitbox before the arrow reached the pinned cell (run
+# 49789376283: all three pin-then-fire attempts missed; run 49685915867: one did).
+# `execute at <zombie> run summon` resolves the zombie's position in the *same*
+# command that summons the arrow, so the flight starts 1.5 blocks behind it and
+# sweeps through its hitbox wherever it stands. The assertion is unchanged: a
+# skeleton-owned arrow, a dead zombie, an extractor at 0 mB.
+SKEL_KILLED=0
+for attempt in 1 2 3; do
+    ctl command "execute in minecraft:the_end run kill @e[type=minecraft:arrow]" >/dev/null
+    ctl command "execute in minecraft:the_end at @e[type=minecraft:zombie,limit=1] run summon minecraft:arrow ~1.5 ~0.5 ~ {NoGravity:1b,Owner:$SKEL_UUID,Motion:[-2.0,0.0,0.0],damage:100.0}" >/dev/null \
+        || fail "cannot summon the skeleton's arrow"
+    for _ in $(seq 1 10); do
+        ctl wait 4 >/dev/null
+        [ "$(ctl entities 30 minecraft:zombie | jq -r '.entities | length')" = 0 ] && break
+    done
+    if [ "$(ctl entities 30 minecraft:zombie | jq -r '.entities | length')" = 0 ]; then
+        SKEL_KILLED=1
+        break
+    fi
+    echo "  attempt $attempt: the arrow missed the wandering zombie, re-firing from its own position" >&2
 done
-[ "$(ctl entities 30 minecraft:zombie | jq -r '.entities | length')" = 0 ] \
+[ "$SKEL_KILLED" = 1 ] \
     || fail "the skeleton's arrow did not kill the zombie: $(ctl entities 30 | jq -c '.entities[0:3]')"
 ctl wait 6 >/dev/null
 held_blood "skeleton-arrow"
@@ -2860,13 +3177,2152 @@ echo "== AN: every carried undead-wood recipe is crafted the way its jar file de
 # ingredients, places them in the grid, asserts the output id/count, shift-clicks the
 # result into the inventory and checks the ingredients were consumed. One spec per
 # recipe, so every recipe family has its own table and proof, not just the planks.
+# The prover is vendored in this port's tools/ (byte-identical to the campaign
+# `ports/tools/check_261_dialect.py`) so the hosted layout, whose root is this port,
+# can run it; locally the vendored copy is used too, keeping one path.
+DIALECT="$PORT/tools/check_261_dialect.py"
+[ -f "$DIALECT" ] || DIALECT="$PORT/../tools/check_261_dialect.py"
 for proof in undead_planks undead_wood undead_wood_stripped undead_planks_stairs undead_slab undead_fence undead_fence_gate; do
     echo "  -- $proof --"
-    python3 "$PORT/../tools/check_261_dialect.py" prove \
+    python3 "$DIALECT" prove \
         --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
         --spec "$PORT/tools/wood-proof-$proof.json" \
         || fail "the $proof proof failed"
 done
 echo "  all seven jar recipes: declared output, count, consumed ingredients and a dropped log"
 
-echo "PASS: an empty chest reads 0/10,000 mB, an empty tank repairs nothing, 1,000 mB repairs one damage point every two ticks for exactly 5 mB a point, a chipped anvil becomes an anvil for 125 mB, a stack of two chipped anvils becomes two anvils for 250 mB with its custom name kept (125 mB leaves the stack alone) and the same stack in the Colossal Blood Chest does too, a damaged enchanted pickaxe keeps its enchantment through the repair, a legacy stack of two Blood Extractors is split into two single extractors (the first keeping the whole 4,000 mB, the second 0) and a crouching click on a 3,500 mB stain fills only the first (held 5,000, the other still 0), a player kill fills the carried Blood Extractor with a 20 HP zombie's 100..799 mB, a bow kill fills it too while a skeleton's arrow leaves it empty, the extractor in a container slot empties into the tank, the Blood Infuser reads all 13 of its carried recipe files (the Blook's, the two undead-tree ones and the fermented-spider-eye one included) and refuses an unknown id, holds a tier-3 recipe at tier 0 and infuses it once a Promise of Tenacity III tiers the machine, crafts every carried recipe for its own blood cost, empties a filled extractor into its tank, breaks back into itself, a chest holding 6,500 mB is broken into an item that carries that tank (and none of its stacks) and places back with 6,500 mB while an empty chest carries nothing and a 20,000 mB payload is clamped to 10,000, a crouching click with a 4,000 mB extractor draws exactly the 1,000 mB it had room for out of a 3,500 mB blood stain (standing moves nothing, stone moves nothing), a drained stain removes its block, a stone placed onto a stain lands above it (minecraft:replaceable is inert at this pin), a 20 HP zombie that dies of a fall leaves a blood stain holding 20 x 20 = 400 mB which a second fall on the same cell tops up to 800 mB with no second block, the same zombie killed with a sword leaves the cell empty, a hollow 3x3x3 shell of reinforced undead planks around one colossal blood chest reads formed=true with 45 repair slots and repairs a damage-250 pickaxe one point every two ticks for 5 mB (1,000 mB = 200 points until the tank is empty) while a single shell block out reads formed=false and repairs nothing over the same ticks, the open machine still empties a 1,000 mB extractor from its 50-slot menu into its tank and repairs again once the plank is back, a plain Blood Chest repairs the same pickaxe at the same rate, the controller breaks into an item carrying its 4,000 mB with an axe, a dark tank reads 0/16000 mB and a crouching click with a full extractor pours exactly the 2,000 mB room a 14,000 mB tank had (the extractor keeping 3,000, the saved fluids 16,000) while a standing click and a crouching click on stone pour nothing and the same crouching click on a fresh tank pours its 5,000, and a tank broken with 12,000 mB drops itself carrying that blood and places back at 12,000/16000 mB, a fresh purifier reads 0/3000 mB and a standing click puts one cursed diamond pickaxe in its purge slot (the block entity's own saved Items[0] carrying minecraft:vanishing_curse), 140 ticks strip that curse for exactly one bucket (the saved item carries no minecraft:enchantments any more and the tank fell 3000 -> 2000) while the same cursed pickaxe in a working blood chest for the same ticks still carries it and spends nothing, the empty hand takes the purified pickaxe back out, a standing click puts a filled extractor in the purge slot instead of pouring and the same click crouching pours exactly the 1,000 mB room the tank had (the extractor keeping 4,000, the saved fluids 3000), the Blook is crafted from a book through the Blood Infuser for 500 mB in 500 ticks, and a cursed Vengeance Pickaxe keeps its curse and its Purifier tank of blood after 140 ticks while the same curse on a vanilla pickaxe is stripped for one bucket, a comparator beside a full Purifier is powered and reads 15 on the wire in front of it, a tank of 2,000/3,000 mB re-reads as 10 without a nudge (upstream's ceil(15 x amount/capacity), the artefact's answer where the brief guessed 9) and 1,800/3,000 mB reads 9, while a comparator facing vanilla stone reads 0, and the Blood Chest's non-bulk repair adds minecraft:vanishing_curse@1 at forced roll 0 while the same tool, chest, tank and ticks at roll 9,999 stay clean and both repair and spend blood, an undead log given once reads back as exactly one in the parsed inventory, placed on a floor's up face reads evilcraft:undead_log with axis y and against an east face reads axis x while evilcraft:no_such_wood is refused, and all seven jar recipes (planks x4 from the undead-logs tag, wood x3 from four logs, stripped wood x3 from four stripped logs, stairs x4 from six planks, slab x6 from three planks, fence x3 and gate x1 from planks and sticks) craft their declared output and count with the ingredients consumed and an undead log drops itself when broken, and the two undead-tree infusions turn a dead bush into one Undead Sapling for 800 mB in 200 ticks with no promise while Undead Planks stay untouched at tier 0 and make one Reinforced Undead Plank for 1,000 mB in 250 ticks once a tier-3 Promise is inserted, and a Spider Eye stays untouched for 560 ticks at tier 0 but becomes one Fermented Spider Eye for exactly 1,500 mB in 500 ticks at tier 2"
+echo "== AU: the dark-ore feature generates, and its ore drops Dark Gems (0.2.19) =="
+# `worldgen/feature/ore_dark.json` (the jar's `minecraft:ore` configured feature, size 4,
+# targets stone/deepslate ore replaceables) + both placed features + the
+# `neoforge:add_features` biome modifier, carried in the 26.3 folders the loader admits
+# (the actuallyadditions black-quartz precedent at this pin). Rig: build a stone box in
+# the arena's loaded chunk, `/place feature` into it, find-block the generated ore, mine
+# that exact cell in survival. SELFTEST=worldgen flips the generation count (must FAIL).
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+# The ore feature declines an origin above the column's ocean-floor height (the
+# actuallyadditions rig at this pin): a stone box built in the End arena generated
+# nothing (run 49699171516), so generate into natural overworld stone underground,
+# at the proven rig's coordinates.
+ctl command "execute in minecraft:overworld run tp @s 8.5 41 -170.5" >/dev/null
+ctl wait 20 >/dev/null
+FEATURE_REPLY=$(ctl command "place feature evilcraft:ore_dark 8 40 -170" 2>&1)
+echo "  place feature: $FEATURE_REPLY"
+case "$FEATURE_REPLY" in
+    *"Can't find element"*) fail "the configured feature did not register in minecraft:worldgen/feature: $FEATURE_REPLY" ;;
+esac
+GEN_FOUND=$(ctl find-block evilcraft:dark_ore 16)
+echo "  find-block generated dark ore: $(jq -c '{block, count, nearest: (.nearest[0] // null)}' <<<"$GEN_FOUND")"
+GEN_COUNT=$(jq -r '.count' <<<"$GEN_FOUND")
+if [ "$SELFTEST" = worldgen ]; then
+    echo "  SELFTEST: asserting the feature generated no ore (this must fail)"
+    [ "$GEN_COUNT" = 0 ] \
+        || fail "SELFTEST flipped: the feature generated $GEN_COUNT dark ore block(s), as it should"
+fi
+[ "$GEN_COUNT" -ge 1 ] || fail "place feature generated no dark ore near 8,40,-170: $GEN_FOUND"
+GEN_POS=$(jq -r '.nearest[0].pos | @tsv' <<<"$GEN_FOUND")
+GEN_OX=$(cut -f1 <<<"$GEN_POS"); GEN_OY=$(cut -f2 <<<"$GEN_POS"); GEN_OZ=$(cut -f3 <<<"$GEN_POS")
+echo "  generated dark ore at $GEN_OX,$GEN_OY,$GEN_OZ (count $GEN_COUNT in radius 16)"
+ctl command "execute in minecraft:overworld run fill $GEN_OX $GEN_OY $((GEN_OZ + 1)) $GEN_OX $((GEN_OY + 1)) $((GEN_OZ + 4)) minecraft:air" >/dev/null
+ctl wait 6 >/dev/null
+GEN_AT=$(ctl block "$GEN_OX" "$GEN_OY" "$GEN_OZ" | jq -r '.name // .block // empty')
+echo "  block($GEN_OX,$GEN_OY,$GEN_OZ) = $GEN_AT"
+[ "$GEN_AT" = "evilcraft:dark_ore" ] || fail "the generated ore cell did not read back: $GEN_AT"
+ctl command "gamemode survival @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 1 >/dev/null
+ctl wait 3 >/dev/null
+ctl command "execute in minecraft:overworld run tp @s $GEN_OX.5 $GEN_OY $((GEN_OZ + 4)).5" >/dev/null
+ctl wait 6 >/dev/null
+GEN_BREAK=$(ctl break "$GEN_OX" "$GEN_OY" "$GEN_OZ") || fail "the generated dark ore did not break: $GEN_BREAK"
+echo "  break (generated dark ore): $(jq -c '{drops, picked_up, items_left_on_ground}' <<<"$GEN_BREAK")"
+GEN_GEMS=$(jq -r '.drops["evilcraft:dark_gem"] // 0' <<<"$GEN_BREAK")
+[ "$GEN_GEMS" -ge 4 ] && [ "$GEN_GEMS" -le 5 ] \
+    || fail "the generated dark ore dropped $GEN_GEMS Dark Gems, expected the jar's uniform 4..5: $GEN_BREAK"
+[ "$(jq -r '.drops["evilcraft:dark_gem_crushed"] // 0' <<<"$GEN_BREAK")" = 0 ] \
+    || fail "a plain pickaxe dropped Crushed Dark Gems, which the jar gates on Fortune: $GEN_BREAK"
+echo "  the generated dark ore dropped $GEN_GEMS Dark Gems (the jar's uniform 4..5, no crushed without Fortune)"
+ctl wait 10 >/dev/null
+GEN_GONE=$(ctl block "$GEN_OX" "$GEN_OY" "$GEN_OZ" | jq -r '.name // .block // empty')
+[ "$GEN_GONE" = "minecraft:air" ] || fail "the generated dark ore was not broken ($GEN_GONE)"
+# The deepslate target: the same feature at y=-20, in the overworld's deepslate layer,
+# generates the deepslate ore.
+ctl command "execute in minecraft:overworld run tp @s 8.5 -19 -180.5" >/dev/null
+ctl wait 20 >/dev/null
+ctl command "place feature evilcraft:ore_dark 8 -20 -180" >/dev/null
+GEN_D_FOUND=$(ctl find-block evilcraft:dark_ore_deepslate 16)
+GEN_D_COUNT=$(jq -r '.count' <<<"$GEN_D_FOUND")
+echo "  find-block generated deepslate dark ore near 8,-20,-180: count $GEN_D_COUNT"
+[ "$GEN_D_COUNT" -ge 1 ] || fail "place feature generated no deepslate dark ore: $GEN_D_FOUND"
+GEN_D_POS=$(jq -r '.nearest[0].pos | @tsv' <<<"$GEN_D_FOUND")
+GEN_D_AT=$(ctl block "$(cut -f1 <<<"$GEN_D_POS")" "$(cut -f2 <<<"$GEN_D_POS")" "$(cut -f3 <<<"$GEN_D_POS")" | jq -r '.name // .block // empty')
+echo "  deepslate ore cell reads $GEN_D_AT"
+[ "$GEN_D_AT" = "evilcraft:dark_ore_deepslate" ] || fail "the generated deepslate ore cell did not read back: $GEN_D_AT"
+# Fortune and silk touch on setblock ore (the placed-ore loot legs): Fortune adds the
+# crushed pool, silk touch drops the ore block itself and nothing else.
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+# Stand in the arena before the setblock: a write into an unloaded chunk is refused
+# ("That position is not loaded", run 51347842674), which left the old block to be mined.
+ctl command "execute in minecraft:the_end run tp @s 202.5 101 4.5" >/dev/null
+ctl wait 8 >/dev/null
+ctl command "execute in minecraft:the_end run setblock 202 101 0 evilcraft:dark_ore" >/dev/null
+ctl command 'give @s minecraft:iron_pickaxe[minecraft:enchantments={"minecraft:fortune":3}]' >/dev/null
+ctl wait 4 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl select minecraft:iron_pickaxe >/dev/null
+ctl wait 4 >/dev/null
+FORT_BREAK=$(ctl break 202 101 0) || fail "the Fortune-mined dark ore did not break: $FORT_BREAK"
+echo "  break (fortune dark ore): $(jq -c '{drops, picked_up, items_left_on_ground}' <<<"$FORT_BREAK")"
+[ "$(jq -r '.drops["evilcraft:dark_gem_crushed"] // 0' <<<"$FORT_BREAK")" -ge 1 ] \
+    || fail "Fortune dropped no Crushed Dark Gem: $FORT_BREAK"
+[ "$(jq -r '.drops["evilcraft:dark_gem"] // 0' <<<"$FORT_BREAK")" -ge 4 ] \
+    || fail "Fortune dropped fewer than the base 4 Dark Gems: $FORT_BREAK"
+echo "  Fortune dropped Crushed Dark Gems beside the base gems (the jar's second pool)"
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s 202.5 101 4.5" >/dev/null
+ctl wait 8 >/dev/null
+ctl command "execute in minecraft:the_end run setblock 202 101 0 evilcraft:dark_ore" >/dev/null
+ctl command 'give @s minecraft:iron_pickaxe[minecraft:enchantments={"minecraft:silk_touch":1}]' >/dev/null
+ctl wait 4 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl select minecraft:iron_pickaxe >/dev/null
+ctl wait 4 >/dev/null
+SILK_BREAK=$(ctl break 202 101 0) || fail "the silk-touch dark ore did not break: $SILK_BREAK"
+echo "  break (silk dark ore): $(jq -c '{drops, picked_up, items_left_on_ground}' <<<"$SILK_BREAK")"
+[ "$(jq -r '.drops["evilcraft:dark_ore"] // 0' <<<"$SILK_BREAK")" -ge 1 ] \
+    || fail "silk touch did not drop the dark ore block: $SILK_BREAK"
+[ "$(jq -r '.drops["evilcraft:dark_gem"] // 0' <<<"$SILK_BREAK")" = 0 ] \
+    || fail "silk touch dropped Dark Gems as well: $SILK_BREAK"
+echo "  silk touch dropped the dark ore block and no gem (the table's other alternative)"
+# The differential: the same break on plain stone drops cobblestone, no gems.
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s 202.5 101 4.5" >/dev/null
+ctl wait 8 >/dev/null
+ctl command "execute in minecraft:the_end run setblock 202 101 0 minecraft:stone" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+STONE_BREAK=$(ctl break 202 101 0) || fail "the differential stone did not break: $STONE_BREAK"
+[ "$(jq -r '.drops["minecraft:cobblestone"] // 0' <<<"$STONE_BREAK")" -ge 1 ] \
+    || fail "the same break on stone did not drop cobblestone: $STONE_BREAK"
+[ "$(jq -r '.drops["evilcraft:dark_gem"] // 0' <<<"$STONE_BREAK")" = 0 ] \
+    || fail "stone dropped Dark Gems: $STONE_BREAK"
+echo "  stone at the same cell dropped cobblestone and no gems (the vanilla differential)"
+ctl command "execute in minecraft:the_end run fill 200 96 2 206 99 8 minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run fill 200 96 -8 206 99 -2 minecraft:air" >/dev/null
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s 200.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+
+echo "== AV: a Dark Gem is infused into a Dark Power Gem for 250 mB in 200 ticks (0.2.20) =="
+# `base/dark_power_gem.json` (0.2.20): dark_gem -> dark_power_gem, 250 mB over 200 ticks,
+# no tier field (upstream reads 0). A stick is the differential: it matches no file, so
+# the same tank and window leave it untouched. SELFTEST=powergem inverts AV's output
+# equality (must FAIL).
+load_slot "$IX" 101 0 3 empty
+load_slot "$IX" 101 0 1 evilcraft:dark_gem
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 280 >/dev/null
+infuser "$IX" 101 0
+[ "$RECIPES" = 26 ] && [ "$CARRIED" = 26 ] \
+    || fail "the infuser reads $RECIPES/$CARRIED recipe files, expected 26/26"
+POWER_GEM_WANT=evilcraft:dark_power_gem
+[ "$OUT_ITEM" = "$POWER_GEM_WANT" ] \
+    || fail "a dark gem became $OUT_ITEM at tier 0, expected $POWER_GEM_WANT"
+if [ "$SELFTEST" = powergem ]; then
+    echo "  SELFTEST: asserting the dark gem was not infused (this must fail)"
+    [ "$OUT_ITEM" != "$POWER_GEM_WANT" ] \
+        || fail "SELFTEST flipped: the dark gem became $POWER_GEM_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT dark power gems, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the dark gem survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = $((TANK_CAPACITY - 250)) ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_CAPACITY - 250)) (250 mB spent)"
+echo "  tier 0: dark_gem -> dark_power_gem@1 for 250 mB in 200 ticks, tank $TANK"
+take_output evilcraft:dark_power_gem 1
+# The differential: a stick is no file's input, so it stays and no blood moves.
+load_slot "$IX" 101 0 1 minecraft:stick
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 280 >/dev/null
+infuser "$IX" 101 0
+[ "$IN_ITEM" = minecraft:stick ] || fail "a stick was consumed ($IN_ITEM@$IN_COUNT)"
+[ "$OUT_ITEM" = empty ] || fail "a stick was infused into $OUT_ITEM"
+[ "$TANK" = "$TANK_CAPACITY" ] || fail "a stick spent $((TANK_CAPACITY - TANK)) mB"
+echo "  280 ticks: a stick matches no recipe, it stays and the tank stays $TANK mB"
+load_slot "$IX" 101 0 1 empty
+
+echo "== AW: the bowl chain - craft, dust, infuse at tier 3 (0.2.21) =="
+# `core/bowl_of_promises_tier0..3.json` (0.2.21): the dusted bowl infuses into the bowl of
+# its machine's tier for 5,000 mB over 1,000 ticks. The chain's root is the two crafting
+# files: three Dark Power Gems make the empty bowl, which two Crushed Dark Gems dust. The
+# same dusted bowl in a promise-less machine makes the tier-0 bowl, which is the tier
+# selection's differential; SELFTEST=bowl inverts AW's tier-3 output equality (must FAIL).
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s 200.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+for proof in bowl_of_promises_empty bowl_of_promises_dusted; do
+    echo "  -- $proof --"
+    python3 "$DIALECT" prove \
+        --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+        --spec "$PORT/tools/bowl-proof-$proof.json" \
+        || fail "the $proof bowl crafting proof failed"
+done
+echo "  both bowl crafting files: declared output, count and consumed ingredients"
+# The prover leaves the crafting table's screen open; a menu click on the infuser
+# would go to that screen instead of the world (the AW run failed exactly there).
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+load_slot "$IX" 101 0 3 evilcraft:promise_tier_3
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 3 ] || fail "the tier-3 promise left the machine at tier $TIER"
+load_slot "$IX" 101 0 1 evilcraft:bowl_of_promises_dusted
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 1120 >/dev/null
+infuser "$IX" 101 0
+[ "$RECIPES" = 26 ] && [ "$CARRIED" = 26 ] \
+    || fail "the infuser reads $RECIPES/$CARRIED recipe files, expected 26/26"
+BOWL_WANT=evilcraft:bowl_of_promises_tier3
+[ "$OUT_ITEM" = "$BOWL_WANT" ] \
+    || fail "a dusted bowl became $OUT_ITEM at tier 3, expected $BOWL_WANT"
+if [ "$SELFTEST" = bowl ]; then
+    echo "  SELFTEST: asserting the dusted bowl was not infused (this must fail)"
+    [ "$OUT_ITEM" != "$BOWL_WANT" ] \
+        || fail "SELFTEST flipped: the dusted bowl became $BOWL_WANT, as it should"
+fi
+[ "$OUT_COUNT" = 1 ] || fail "the infusion made $OUT_COUNT tier-3 bowls, expected 1"
+[ "$IN_ITEM" = empty ] || fail "the dusted bowl survived the infusion ($IN_ITEM@$IN_COUNT)"
+[ "$TANK" = $((TANK_CAPACITY - 5000)) ] \
+    || fail "the infusion left $TANK mB, expected $((TANK_CAPACITY - 5000)) (5,000 mB spent)"
+echo "  tier 3: dusted bowl -> bowl_of_promises_tier3@1 for 5,000 mB in 1,000 ticks, tank $TANK"
+take_output "$BOWL_WANT" 1
+# The tier differential: the same input in a promise-less machine picks the tier-0 file.
+load_slot "$IX" 101 0 3 empty
+ctl wait 12 >/dev/null
+infuser "$IX" 101 0
+[ "$TIER" = 0 ] || fail "clearing the promise left the machine at tier $TIER, expected 0"
+load_slot "$IX" 101 0 1 evilcraft:bowl_of_promises_dusted
+say "evilcraft blood $IX 101 0 $TANK_CAPACITY"
+ctl wait 1120 >/dev/null
+infuser "$IX" 101 0
+[ "$OUT_ITEM" = evilcraft:bowl_of_promises_tier0 ] \
+    || fail "the same dusted bowl became $OUT_ITEM at tier 0, expected bowl_of_promises_tier0"
+[ "$TANK" = $((TANK_CAPACITY - 5000)) ] \
+    || fail "the tier-0 infusion left $TANK mB, expected $((TANK_CAPACITY - 5000))"
+echo "  tier 0: the same dusted bowl -> bowl_of_promises_tier0@1 for 5,000 mB (the tier selection)"
+take_output evilcraft:bowl_of_promises_tier0 1
+
+echo "== AX: the dark-gem block pair - nine gems <-> one block, and the Dark Power Gem Block infusion (0.2.22) =="
+# `crafting/dark_block.json` + `dark_gem.json` (and the power-gem pair, 0.2.22): a full
+# 3x3 of gems packs into one block, and the block unpacks back into nine. The dark block
+# is placed, mined in survival (its own loot table) and the *mined* block is what the
+# table unpacks - the same stack, not a fresh one. `base/dark_power_gem_block.json`
+# turns a Dark Block into a Dark Power Gem Block for 2,250 mB over 1,800 ticks at tier 0.
+# SELFTEST=darkblock inverts the nine-gem count (must FAIL).
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+echo "  -- dark_block: nine Dark Gems -> one Dark Block --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/dark-proof-dark_block.json" \
+    || fail "the dark_block packing proof failed"
+# The prover leaves the crafting table's screen open; a world click would go to it.
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+# Place it, read it back, and mine it in survival: the loot table and the mineable tag.
+DARK_DX=203; DARK_DZ=6
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:dark_block 1 >/dev/null
+ctl command "execute in minecraft:the_end run setblock $DARK_DX 100 $DARK_DZ minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $DARK_DX 101 $DARK_DZ minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((DARK_DX - 2)).5 101 $((DARK_DZ + 1)).5" >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=!player,distance=..8]" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block "$DARK_DX" 100 "$DARK_DZ" up >/dev/null 2>&1 || true
+DARK_REPLY=$(ctl place "$DARK_DX" 101 "$DARK_DZ" --item evilcraft:dark_block 2>&1) \
+    || fail "ctl place evilcraft:dark_block failed: $(tr -d '\n' <<<"$DARK_REPLY" | cut -c1-200)"
+ctl wait 10 >/dev/null
+DARK_NAME=$(block_name "$DARK_DX" 101 "$DARK_DZ")
+echo "  placed at $DARK_DX,101,$DARK_DZ: name '$DARK_NAME'"
+[ "$DARK_NAME" = evilcraft:dark_block ] || fail "the placed block is '$DARK_NAME', expected evilcraft:dark_block"
+ctl command "gamemode survival @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+break_survival "$DARK_DX" 101 "$DARK_DZ" evilcraft:dark_block minecraft:iron_pickaxe
+ctl collect 8 >/dev/null 2>&1 || true
+ctl wait 10 >/dev/null
+echo "  -- dark_gem: the mined Dark Block -> nine Dark Gems --"
+# The keep proof leaves the carried inventory as it is, and a previous phase's
+# ore drops may still lie on the floor for `ctl collect` to pick up (measured:
+# 5 gems from AU made the total 14): assert the *delta* the unpack added.
+GEMS_BEFORE=$(ctl inventory | jq -r --arg i evilcraft:dark_gem '.counts[$i] // 0')
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/dark-proof-dark_gem.json" \
+    || fail "the dark_gem unpacking proof failed"
+GEMS_AFTER=$(ctl inventory | jq -r --arg i evilcraft:dark_gem '.counts[$i] // 0')
+GEMS=$((GEMS_AFTER - GEMS_BEFORE))
+[ "$GEMS" = 9 ] || fail "the block unpacked into $GEMS Dark Gems, expected 9 (carried $GEMS_BEFORE before, $GEMS_AFTER after)"
+echo "  nine gems -> one block -> mined back -> $GEMS gems"
+if [ "$SELFTEST" = darkblock ]; then
+    echo "  SELFTEST: asserting the block did not unpack into 9 gems (this must fail)"
+    [ "$GEMS" != 9 ] || fail "SELFTEST flipped: the block unpacked into $GEMS Dark Gems, as it should"
+fi
+echo "  -- dark_power_gem_block: nine Dark Power Gems -> one block, and back --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/dark-proof-dark_power_gem_block.json" \
+    || fail "the dark_power_gem_block packing proof failed"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/dark-proof-dark_power_gem.json" \
+    || fail "the dark_power_gem unpacking proof failed"
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+# The infusion: dark_block + 2,250 mB -> dark_power_gem_block in 1,800 ticks, no tier.
+infuse evilcraft:dark_block evilcraft:dark_power_gem_block 1 2250 1800
+[ "$RECIPES" = 26 ] && [ "$CARRIED" = 26 ] \
+    || fail "the infuser reads $RECIPES/$CARRIED recipe files, expected 26/26"
+# The infused block places and reads back.
+ctl command "execute in minecraft:the_end run setblock $DARK_DX 100 $((DARK_DZ + 2)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $DARK_DX 101 $((DARK_DZ + 2)) minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((DARK_DX - 2)).5 101 $((DARK_DZ + 3)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block "$DARK_DX" 100 $((DARK_DZ + 2)) up >/dev/null 2>&1 || true
+DARK_POWER_REPLY=$(ctl place "$DARK_DX" 101 $((DARK_DZ + 2)) --item evilcraft:dark_power_gem_block 2>&1) \
+    || fail "ctl place evilcraft:dark_power_gem_block failed: $(tr -d '\n' <<<"$DARK_POWER_REPLY" | cut -c1-200)"
+ctl wait 10 >/dev/null
+DARK_POWER_NAME=$(block_name "$DARK_DX" 101 $((DARK_DZ + 2)))
+echo "  placed at $DARK_DX,101,$((DARK_DZ + 2)): name '$DARK_POWER_NAME'"
+[ "$DARK_POWER_NAME" = evilcraft:dark_power_gem_block ] \
+    || fail "the placed block is '$DARK_POWER_NAME', expected evilcraft:dark_power_gem_block"
+# One frame of the pair, inside this same leg: the workflow exports it as e2e-shots and
+# the report read-opens it (the visual check, not a replacement for the assertions).
+ctl look-at-block "$DARK_DX" 101 $((DARK_DZ + 2)) >/dev/null 2>&1 || true
+SHOT="${SHOT_DIR:-$SCRATCH}/dark-gem-block-pair.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the Dark Power Gem Block at $DARK_DX,101,$((DARK_DZ + 2)), the Dark Block behind it at $DARK_DX,101,$DARK_DZ)"
+
+echo "== AY: the dark brick set - craft, place, mine, stairs, and the Dark Blood Brick infusion (0.2.23) =="
+# `crafting/dark_brick.json` (4 stone bricks around a Dark Block -> 4 Dark Bricks),
+# `crafting/dark_brick_stairs.json` + `stonecutting/dark_brick_stairs.json`, the
+# `base/dark_blood_brick.json` infusion (tier 2, 1,000 mB, 250 ticks) and the infused
+# brick's stairs. The brick is placed, mined in survival (its loot table and the
+# mineable tag) and the stairs are crafted from it; SELFTEST=darkbrick inverts the
+# four-brick count (must FAIL).
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+BRICK_X=203; BRICK_Z=-6
+ctl command "clear @s" >/dev/null
+ctl give minecraft:stone_bricks 4 >/dev/null
+ctl give evilcraft:dark_block 1 >/dev/null
+echo "  -- dark_brick: 4 stone bricks + a Dark Block -> 4 Dark Bricks --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/brick-proof-dark_brick.json" \
+    || fail "the dark_brick crafting proof failed"
+# The prover leaves the crafting table's screen open; a world click would go to it.
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BRICK_COUNT=$(ctl inventory | jq -r '.counts["evilcraft:dark_brick"] // 0')
+[ "$BRICK_COUNT" = 4 ] || fail "the dark_brick recipe made $BRICK_COUNT bricks, expected 4"
+echo "  the dark_brick recipe made $BRICK_COUNT Dark Bricks, the ingredients consumed"
+if [ "$SELFTEST" = darkbrick ]; then
+    echo "  SELFTEST: asserting the recipe did NOT make 4 bricks (this must fail)"
+    [ "$BRICK_COUNT" != 4 ] || fail "SELFTEST flipped: the recipe made $BRICK_COUNT Dark Bricks, as it should"
+fi
+# Place it, read it back, and mine it in survival: the loot table and the mineable tag.
+ctl command "execute in minecraft:the_end run setblock $BRICK_X 100 $BRICK_Z minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BRICK_X 101 $BRICK_Z minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((BRICK_X - 2)).5 101 $((BRICK_Z + 1)).5" >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=!player,distance=..8]" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block "$BRICK_X" 100 "$BRICK_Z" up >/dev/null 2>&1 || true
+BRICK_REPLY=$(ctl place "$BRICK_X" 101 "$BRICK_Z" --item evilcraft:dark_brick 2>&1) \
+    || fail "ctl place evilcraft:dark_brick failed: $(tr -d '\n' <<<"$BRICK_REPLY" | cut -c1-200)"
+ctl wait 10 >/dev/null
+BRICK_NAME=$(block_name "$BRICK_X" 101 "$BRICK_Z")
+echo "  placed at $BRICK_X,101,$BRICK_Z: name '$BRICK_NAME'"
+[ "$BRICK_NAME" = evilcraft:dark_brick ] || fail "the placed block is '$BRICK_NAME', expected evilcraft:dark_brick"
+ctl command "gamemode survival @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+break_survival "$BRICK_X" 101 "$BRICK_Z" evilcraft:dark_brick minecraft:iron_pickaxe
+ctl collect 8 >/dev/null 2>&1 || true
+ctl wait 10 >/dev/null
+# The stairs: the crafting file (4 from 6 bricks) proved on a fresh six.
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:dark_brick 6 >/dev/null
+echo "  -- dark_brick_stairs: 6 Dark Bricks -> 4 stairs --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/brick-proof-dark_brick_stairs.json" \
+    || fail "the dark_brick_stairs crafting proof failed"
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+STAIRS_COUNT=$(ctl inventory | jq -r '.counts["evilcraft:dark_brick_stairs"] // 0')
+[ "$STAIRS_COUNT" = 4 ] || fail "the stairs recipe made $STAIRS_COUNT stairs, expected 4"
+STAIR_X=$BRICK_X; STAIR_Z=$((BRICK_Z - 2))
+ctl command "execute in minecraft:the_end run setblock $STAIR_X 100 $STAIR_Z minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $STAIR_X 101 $STAIR_Z minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((STAIR_X - 2)).5 101 $((STAIR_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+STAIR_REPLY=$(ctl place "$STAIR_X" 101 "$STAIR_Z" --item evilcraft:dark_brick_stairs 2>&1) \
+    || fail "ctl place evilcraft:dark_brick_stairs failed: $(tr -d '\n' <<<"$STAIR_REPLY" | cut -c1-200)"
+ctl wait 10 >/dev/null
+STAIR_NAME=$(block_name "$STAIR_X" 101 "$STAIR_Z")
+echo "  placed at $STAIR_X,101,$STAIR_Z: name '$STAIR_NAME'"
+[ "$STAIR_NAME" = evilcraft:dark_brick_stairs ] || fail "the placed stairs is '$STAIR_NAME', expected evilcraft:dark_brick_stairs"
+# The infusion: dark_brick + 1,000 mB -> dark_blood_brick in 250 ticks at tier 2.
+load_slot "$IX" 101 0 3 evilcraft:promise_tier_2
+ctl wait 12 >/dev/null
+infuse evilcraft:dark_brick evilcraft:dark_blood_brick 1 1000 250
+[ "$RECIPES" = 26 ] && [ "$CARRIED" = 26 ] \
+    || fail "the infuser reads $RECIPES/$CARRIED recipe files, expected 26/26"
+[ "$TIER" = 2 ] || fail "the tier-2 promise left the machine at tier $TIER"
+# The infused brick places and reads back, and its loot table drops it in survival.
+# z=-12: `break_survival` stands at x-3, z+1 = (200, -11), clear of the Colossal
+# shell blocks left at x 198..200, y 101..103, z -10..-8 (standing at z+1=-9, in
+# cell (200,101,-10), is inside a plank, and the 26.4.1 aim ray hits it first).
+BLOOD_X=$BRICK_X; BLOOD_Z=$((BRICK_Z - 6))
+ctl command "execute in minecraft:the_end run setblock $BLOOD_X 100 $BLOOD_Z minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BLOOD_X 101 $BLOOD_Z minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((BLOOD_X - 2)).5 101 $((BLOOD_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+BLOOD_REPLY=$(ctl place "$BLOOD_X" 101 "$BLOOD_Z" --item evilcraft:dark_blood_brick 2>&1) \
+    || fail "ctl place evilcraft:dark_blood_brick failed: $(tr -d '\n' <<<"$BLOOD_REPLY" | cut -c1-200)"
+ctl wait 10 >/dev/null
+BLOOD_NAME=$(block_name "$BLOOD_X" 101 "$BLOOD_Z")
+echo "  placed at $BLOOD_X,101,$BLOOD_Z: name '$BLOOD_NAME'"
+[ "$BLOOD_NAME" = evilcraft:dark_blood_brick ] || fail "the placed block is '$BLOOD_NAME', expected evilcraft:dark_blood_brick"
+ctl command "gamemode survival @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+break_survival "$BLOOD_X" 101 "$BLOOD_Z" evilcraft:dark_blood_brick minecraft:iron_pickaxe
+ctl collect 8 >/dev/null 2>&1 || true
+ctl wait 10 >/dev/null
+# The blood brick's stairs (the last carried crafting file), on six blood bricks.
+ctl command "gamemode creative @s" >/dev/null
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:dark_blood_brick 6 >/dev/null
+echo "  -- dark_blood_brick_stairs: 6 Dark Blood Bricks -> 4 stairs --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/brick-proof-dark_blood_brick_stairs.json" \
+    || fail "the dark_blood_brick_stairs crafting proof failed"
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BLOOD_STAIRS=$(ctl inventory | jq -r '.counts["evilcraft:dark_blood_brick_stairs"] // 0')
+[ "$BLOOD_STAIRS" = 4 ] || fail "the blood-brick stairs recipe made $BLOOD_STAIRS stairs, expected 4"
+# One frame of the set, inside this same leg: the workflow exports it as e2e-shots and
+# the report read-opens it (the visual check, not a replacement for the assertions).
+ctl command "execute in minecraft:the_end run tp @s $((BRICK_X - 2)).5 101 $((BRICK_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block "$BRICK_X" 101 "$BRICK_Z" >/dev/null 2>&1 || true
+SHOT="${SHOT_DIR:-$SCRATCH}/dark-brick-set.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the Dark Brick at $BRICK_X,101,$BRICK_Z and its stairs at $STAIR_X,101,$STAIR_Z)"
+
+# One chalice's readout: `/evilcraft chalice <pos>`, waiting for the *new* line.
+# Sets `CH_READ`, `CH_ID`, `CH_SHARED` (the world-shared tank) and `CH_SAVED` (the block
+# entity's own mirror).
+chalice_read() { # x y z
+    local x=$1 y=$2 z=$3 prev line i
+    prev=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Entangled Chalice' || true)
+    say "evilcraft chalice $x $y $z"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Entangled Chalice' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft chalice reply at $x,$y,$z"
+    CH_READ=$line
+    CH_ID=$(sed -n "s/.*tank '\([^']*\)'.*/\1/p" <<<"$line")
+    CH_SHARED=$(sed -n 's/.*shared \([0-9][0-9]*\)\/[0-9][0-9]* mB.*/\1/p' <<<"$line")
+    CH_SAVED=$(sed -n 's/.*saved \([0-9][0-9]*\) mB.*/\1/p' <<<"$line")
+    [ -n "$CH_SHARED" ] || fail "the chalice readout did not parse: $line"
+    echo "  $line" >&2
+}
+
+# The tank id of the held chalice, from the server's own SelectedItem view. Sets `CH_ID`.
+held_chalice_id() { # what
+    selected_item_line "$1"
+    CH_ID=$(sed -n 's/.*evilcraft:tank[": ]*\([0-9][0-9]*\).*/\1/p' <<<"$HELD_COMPONENTS")
+    [ -n "$CH_ID" ] || fail "the $1 carries no tank id: $HELD_COMPONENTS"
+}
+
+# Place the held chalice on a floor cell with a real right-click (the held stack's
+# components are the point: a `ctl place --item` would mint a fresh one).
+place_chalice() { # x z
+    local x=$1 z=$2 name hit dy dx
+    ctl command "execute in minecraft:the_end run setblock $x 100 $z minecraft:stone" >/dev/null
+    # Clear the whole aim corridor (the ray runs level in z from x-2 to x at eye height):
+    # an earlier phase's block anywhere on it would swallow the click.
+    for dx in -2 -1 0; do
+        for dy in 101 102 103; do
+            ctl command "execute in minecraft:the_end run setblock $((x + dx)) $dy $z minecraft:air" >/dev/null
+        done
+    done
+    ctl command "execute in minecraft:the_end run tp @s $((x - 2)).5 101 $((z + 1)).5" >/dev/null
+    ctl command "execute in minecraft:the_end run kill @e[type=!player,distance=..8]" >/dev/null
+    ctl wait 6 >/dev/null
+    aim_at "$x" 100 "$z" 0.99 minecraft:stone
+    hit=$(ctl looking-at | jq -c '.block.pos // null')
+    [ "$hit" = "[$x,100,$z]" ] || fail "the crosshair is on $hit, not the floor at $x,100,$z"
+    click_mouse
+    ctl wait 6 >/dev/null
+    name=$(block_name "$x" 101 "$z")
+    if [ "$name" != evilcraft:entangled_chalice ]; then
+        # A click the client dropped reads as "the block did not change" (the stain helper's
+        # lesson): one retry, then report what the crosshair and the hotbar actually held.
+        echo "  the first click left '$name' at $x,101,$z; retrying once" >&2
+        ctl wait 20 >/dev/null
+        aim_at "$x" 100 "$z" 0.99 minecraft:stone
+        click_mouse
+        ctl wait 10 >/dev/null
+        name=$(block_name "$x" 101 "$z")
+        [ "$name" = evilcraft:entangled_chalice ] \
+            || fail "the chalice did not place at $x,101,$z (got '$name'; looking at $(ctl looking-at | jq -c '.block // null'), hotbar $(ctl inventory | jq -c .hotbar))"
+    fi
+    echo "  placed at $x,101,$z: name '$name'" >&2
+}
+
+
+echo "== AZ: the Entangled Chalice - one tank shared by id (0.2.24) =="
+# `BlockEntangledChalice`/`BlockEntityEntangledChalice`/`ItemEntangledChalice`: the tank is
+# world data keyed by the string id the item carries. The jar's `_new` serializer crafts a
+# pair with no id yet (the id is minted on its first placement, onto the held stack, so the
+# pair stays entangled), and `_copy` gives two more chalices the center one's id. Two placed
+# chalices of one id read one tank, a chalice of another id reads nothing, and a broken
+# chalice's id travels on its item. `SELFTEST=chalice` inverts the shared equality (must FAIL).
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+CHALICE_X=205; CHALICE_Z=-10  # cells -10, -12, -14 (the arena floor ends at -14)
+ctl command "clear @s" >/dev/null
+# exactly one craft's worth: the prover's `consume` check needs the tear all spent
+ctl give minecraft:gold_ingot 7 >/dev/null
+ctl give evilcraft:corrupted_tear 1 >/dev/null
+ctl give evilcraft:dark_gem 2 >/dev/null
+echo "  -- the new recipe: a pair with no id yet --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/chalice-proof-new.json" \
+    || fail "the chalice _new crafting proof failed"
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+# The first placement mints the id; the held twin is stamped with it.
+ctl select evilcraft:entangled_chalice >/dev/null || fail "no crafted chalice in the hotbar: $(ctl inventory | jq -c .hotbar)"
+ctl wait 6 >/dev/null
+place_chalice $CHALICE_X $CHALICE_Z
+chalice_read $CHALICE_X 101 $CHALICE_Z
+CH_ID_NEW=$CH_ID
+[ -n "$CH_ID_NEW" ] || fail "the placed chalice has no id"
+echo "  the placed chalice minted tank id '$CH_ID_NEW'" >&2
+
+# The copy recipe: the rest of that stack in the center gives two more chalices that id.
+ctl give minecraft:gold_ingot 7 >/dev/null
+ctl give evilcraft:corrupted_tear 1 >/dev/null
+ctl give evilcraft:dark_gem 2 >/dev/null
+echo "  -- the copy recipe: the center chalice's id --"
+python3 "$DIALECT" prove --sock "$SOCK" --ctl "$CTL" --table "$X0" 101 6 \
+    --spec "$PORT/tools/chalice-proof-copy.json" \
+    || fail "the chalice _copy crafting proof failed"
+ctl close >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null || fail "no copied chalice in the hotbar: $(ctl inventory | jq -c .hotbar)"
+ctl wait 6 >/dev/null
+held_chalice_id "copied pair"
+[ "$CH_ID" = "$CH_ID_NEW" ] || fail "the copy recipe made id '$CH_ID', expected '$CH_ID_NEW'"
+echo "  the copy recipe kept the id '$CH_ID'" >&2
+
+# The second placed chalice of that id: one tank.
+place_chalice $CHALICE_X $((CHALICE_Z - 2))
+say "evilcraft blood $CHALICE_X 101 $CHALICE_Z 2500"
+ctl wait 20 >/dev/null
+chalice_read $CHALICE_X 101 $CHALICE_Z
+[ "$CH_SHARED" = 2500 ] || fail "the filled chalice reads $CH_SHARED mB, expected 2500"
+chalice_read $CHALICE_X 101 $((CHALICE_Z - 2))
+CH_SECOND=$CH_SHARED
+CH_SECOND_SAVED=$CH_SAVED
+echo "  the first chalice holds 2500; its twin reads $CH_SECOND mB (saved $CH_SECOND_SAVED)" >&2
+[ "$CH_SECOND" = 2500 ] || fail "the twin chalice reads $CH_SECOND mB, expected the shared 2500"
+[ "$CH_SECOND_SAVED" = 2500 ] || fail "the twin's saved mirror is $CH_SECOND_SAVED mB, expected 2500"
+if [ "$SELFTEST" = chalice ]; then
+    echo "  SELFTEST: asserting the twin does NOT share the 2,500 mB (this must fail)"
+    [ "$CH_SECOND" != 2500 ] || fail "SELFTEST flipped: the twin shares the 2,500 mB, as it should"
+fi
+
+# The differential: a fresh, id-less chalice mints its own id and reads 0.
+ctl command "clear @s" >/dev/null
+ctl command "clear @s evilcraft:entangled_chalice" >/dev/null
+ctl give evilcraft:entangled_chalice 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 6 >/dev/null
+place_chalice $CHALICE_X $((CHALICE_Z - 4))
+chalice_read $CHALICE_X 101 $((CHALICE_Z - 4))
+[ "$CH_SHARED" = 0 ] || fail "the chalice of another id reads $CH_SHARED mB, expected 0"
+[ "$CH_ID" != "$CH_ID_NEW" ] || fail "the fresh chalice reused id '$CH_ID'"
+
+# The empty-hand click shows the tank's name: the block's own display path.
+empty_hand
+aim_at $CHALICE_X 101 $CHALICE_Z 0.5 evilcraft:entangled_chalice
+click_mouse
+ctl wait 8 >/dev/null
+CH_SHOWN=$(ctl messages 10 | jq -r '.chat[]' | grep -m1 'Entangled Chalice:' || true)
+echo "  empty-hand click: $CH_SHOWN" >&2
+[ -n "$CH_SHOWN" ] || fail "the empty-hand click showed no tank name"
+
+# Break a chalice in survival: its item carries the id, and placing it back reads the tank.
+ctl command "gamemode survival @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:iron_pickaxe 1" >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+break_survival $CHALICE_X 101 $((CHALICE_Z - 2)) evilcraft:entangled_chalice minecraft:iron_pickaxe
+ctl collect 8 >/dev/null 2>&1 || true
+pick_hold $CHALICE_X 101 $((CHALICE_Z - 2)) evilcraft:entangled_chalice
+CH_DROPPED=$(sed -n 's/.*evilcraft:tank[": ]*\([0-9][0-9]*\).*/\1/p' <<<"$HELD_COMPONENTS")
+[ "$CH_DROPPED" = "$CH_ID_NEW" ] || fail "the broken chalice's item carries id '$CH_DROPPED', expected '$CH_ID_NEW'"
+ctl command "gamemode creative @s" >/dev/null
+place_chalice $CHALICE_X $((CHALICE_Z - 2))
+chalice_read $CHALICE_X 101 $((CHALICE_Z - 2))
+[ "$CH_SHARED" = 2500 ] || fail "the replaced chalice reads $CH_SHARED mB, expected the shared 2500"
+
+# A click with the extractor drains the shared tank: the twin must see it too.
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:blood_extractor 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:blood_extractor >/dev/null
+ctl wait 6 >/dev/null
+aim_at $CHALICE_X 101 $CHALICE_Z 0.5 evilcraft:entangled_chalice
+click_mouse
+ctl wait 10 >/dev/null
+held_blood "clicked chalice"
+[ "$HELD_BLOOD" = 2500 ] || fail "the extractor took $HELD_BLOOD mB from the chalice, expected 2500"
+chalice_read $CHALICE_X 101 $((CHALICE_Z - 2))
+[ "$CH_SHARED" = 0 ] || fail "after the extractor took the tank, the twin reads $CH_SHARED mB, expected 0"
+echo "  the extractor took 2,500 mB; the twin now reads $CH_SHARED mB" >&2
+
+# One frame of the chalices, inside this same leg.
+ctl command "execute in minecraft:the_end run tp @s $((CHALICE_X - 3)).5 101 $((CHALICE_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block $CHALICE_X 101 $CHALICE_Z >/dev/null 2>&1 || true
+SHOT="${SHOT_DIR:-$SCRATCH}/entangled-chalice.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the Entangled Chalices at $CHALICE_X,101,$CHALICE_Z, $((CHALICE_Z - 2)) and $((CHALICE_Z - 4)))"
+
+echo "== BA: the chalice's autofill - a carried chalice tops up a carried extractor (0.2.25) =="
+# `ItemEntangledChalice.autofill` (upstream's `ItemBlockFluidContainer` inventory tick):
+# only an activated chalice (the `evilcraft:activated` component, toggled by a crouching
+# right-click) fills the count-1 fluid containers in the player's whole inventory from its
+# shared tank, 100 mB (`GeneralConfig.mbFlowRate`) per container per tick.
+# `SELFTEST=autofill` inverts the extractor-amount equality (must FAIL).
+AUTO_X=205; AUTO_Z=6
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "clear @s" >/dev/null
+ctl wait 4 >/dev/null
+ctl give evilcraft:entangled_chalice 2 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 4 >/dev/null
+place_chalice $AUTO_X $AUTO_Z
+say "evilcraft blood $AUTO_X 101 $AUTO_Z 4000"
+ctl wait 6 >/dev/null
+chalice_read $AUTO_X 101 $AUTO_Z
+[ "$CH_SHARED" = 4000 ] || fail "the shared tank reads $CH_SHARED mB, expected 4000"
+AUTO_ID=$CH_ID
+held_chalice_id "the carried twin"
+[ "$CH_ID" = "$AUTO_ID" ] || fail "the carried twin has id '$CH_ID', expected '$AUTO_ID'"
+
+# An empty extractor in the inventory: while the chalice is not activated, nothing moves.
+ctl give evilcraft:blood_extractor 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:blood_extractor >/dev/null
+ctl wait 4 >/dev/null
+held_blood "fresh extractor"
+[ "$HELD_BLOOD" = 0 ] || fail "a fresh extractor holds $HELD_BLOOD mB"
+ctl wait 20 >/dev/null
+held_blood "unactivated chalice"
+[ "$HELD_BLOOD" = 0 ] || fail "the unactivated chalice filled the extractor to $HELD_BLOOD mB (the activation gate)"
+echo "  unactivated: the extractor stays 0 mB after twenty ticks" >&2
+
+# Toggle the autofill on: upstream's crouching right-click with the chalice in hand.
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 4 >/dev/null
+ctl look 0 -90 >/dev/null
+ctl key shift down >/dev/null
+ctl wait 2 >/dev/null
+ctl use-item >/dev/null
+ctl wait 2 >/dev/null
+ctl key shift up >/dev/null
+ctl wait 4 >/dev/null
+selected_item_line "the activated chalice"
+grep -q 'evilcraft:activated' <<<"$HELD_COMPONENTS" || fail "the crouching click did not stamp the activation: $HELD_COMPONENTS"
+echo "  the crouching click activated the chalice" >&2
+
+# Activated: the whole 4,000 mB moves in 100 mB a tick steps (the rate is pinned by
+# `a_chalice_fills_a_container_by_the_tick_rate`; the in-game leg waits past it).
+ctl select evilcraft:blood_extractor >/dev/null
+ctl wait 80 >/dev/null
+held_blood "after the autofill"
+chalice_read $AUTO_X 101 $AUTO_Z
+[ "$HELD_BLOOD" = 4000 ] || fail "the extractor holds $HELD_BLOOD mB, expected the whole 4,000"
+[ "$CH_SHARED" = 0 ] || fail "the shared tank reads $CH_SHARED mB after the autofill, expected 0"
+if [ "$SELFTEST" = autofill ]; then
+    echo "  (selftest: must fail) asserting the extractor did not take the 4,000 mB"
+    [ "$HELD_BLOOD" != 4000 ] || fail "SELFTEST flipped: the extractor took the 4,000 mB, as it should"
+fi
+
+# The walk fills a stack the player is not holding: the chalice stays carried,
+# a fresh extractor waits in the inventory, and the readout is taken afterwards.
+# Any earlier extractor is removed BEFORE the tank is filled, so the tank is not
+# drunk by a leftover container; the tank is read before and after each walk, so
+# a drained tank and an untouched one are told apart even when the extractor
+# stays empty. Two selections are measured (the chalice held, then nothing held).
+walk_held=""; walk_tank_before=""; walk_tank_after=""
+walk() { # label, selection command
+    local label=$1 select=$2
+    ctl command "clear @s evilcraft:blood_extractor" >/dev/null
+    say "evilcraft blood $AUTO_X 101 $AUTO_Z 1000"
+    ctl wait 8 >/dev/null
+    chalice_read $AUTO_X 101 $AUTO_Z
+    walk_tank_before=$CH_SHARED
+    ctl give evilcraft:blood_extractor 1 >/dev/null
+    ctl wait 4 >/dev/null
+    eval "$select"
+    ctl wait 40 >/dev/null
+    chalice_read $AUTO_X 101 $AUTO_Z
+    walk_tank_after=$CH_SHARED
+    ctl select evilcraft:blood_extractor >/dev/null
+    ctl wait 4 >/dev/null
+    held_blood "the walk ($label)"
+    walk_held=$HELD_BLOOD
+    echo "  walk[$label]: tank $walk_tank_before -> $walk_tank_after, extractor $walk_held mB" >&2
+}
+walk "chalice held" "ctl select evilcraft:entangled_chalice >/dev/null"
+walk_chalice=$walk_held
+walk "nothing held" "ctl select 8 >/dev/null"
+walk_stick=$walk_held
+[ "$walk_chalice" = 1000 ] || fail "the walk with the chalice held left the extractor at $walk_chalice mB, expected 1000"
+[ "$walk_stick" = 1000 ] || fail "the walk with nothing held left the extractor at $walk_stick mB, expected 1000"
+echo "  an extractor the player did not hold took the 1,000 mB too" >&2
+
+# The differential: a chalice of another id fills nothing, though id '$AUTO_ID' holds blood.
+# The extractors are cleared first, or a leftover one drinks the tank and the
+# differential would pass for the wrong reason.
+ctl command "clear @s evilcraft:blood_extractor" >/dev/null
+say "evilcraft blood $AUTO_X 101 $AUTO_Z 1000"
+ctl wait 10 >/dev/null
+chalice_read $AUTO_X 101 $AUTO_Z
+[ "$CH_SHARED" = 1000 ] || fail "id '$AUTO_ID''s tank reads $CH_SHARED mB before the differential, expected 1000"
+ctl command "clear @s evilcraft:entangled_chalice" >/dev/null
+ctl command "clear @s evilcraft:blood_extractor" >/dev/null
+ctl give evilcraft:entangled_chalice 2 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 4 >/dev/null
+place_chalice $AUTO_X $((AUTO_Z + 4))
+held_chalice_id "the other id's twin"
+[ "$CH_ID" != "$AUTO_ID" ] || fail "the second chalice reused id '$CH_ID'"
+ctl look 0 -90 >/dev/null
+ctl key shift down >/dev/null
+ctl wait 2 >/dev/null
+ctl use-item >/dev/null
+ctl wait 2 >/dev/null
+ctl key shift up >/dev/null
+ctl wait 4 >/dev/null
+selected_item_line "the other id's twin"
+grep -q 'evilcraft:activated' <<<"$HELD_COMPONENTS" || fail "the second chalice is not activated: $HELD_COMPONENTS"
+ctl give evilcraft:blood_extractor 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 40 >/dev/null
+ctl select evilcraft:blood_extractor >/dev/null
+ctl wait 4 >/dev/null
+held_blood "the other id"
+[ "$HELD_BLOOD" = 0 ] || fail "the chalice of id '$CH_ID' filled the extractor to $HELD_BLOOD mB from id '$AUTO_ID'"
+chalice_read $AUTO_X 101 $AUTO_Z
+[ "$CH_SHARED" = 1000 ] || fail "id '$AUTO_ID''s tank reads $CH_SHARED mB, expected 1000"
+
+# One frame of the chalices, inside this same leg.
+ctl command "execute in minecraft:the_end run tp @s $((AUTO_X - 3)).5 101 $((AUTO_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block $AUTO_X 101 $AUTO_Z >/dev/null 2>&1 || true
+SHOT="${SHOT_DIR:-$SCRATCH}/chalice-autofill.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the chalices at $AUTO_X,101,$AUTO_Z and $AUTO_X,101,$((AUTO_Z + 4)))"
+echo "== BB: the chalice item is a fluid container - its one tank is the shared store (0.2.26) =="
+# `ItemEntangledChalice.FluidHandler`: a full item fluid handler over `WorldSharedTankCache`,
+# and `BlockEntangledChalice.useItemOn` hands the click to `FluidUtil.interactWithFluidHandler`
+# first. Three placed chalices: A holds the item's 1,000 mB, B is the clicked block, C is a
+# third id. The item gives its blood to B's tank, B gives it back, and C takes it into its
+# own id. `SELFTEST=chalicehandler` inverts the first move's amount (must FAIL).
+# The raw saved state of a chalice's block entity (id, mirror fluids, last amount), for a
+# BB diagnosis line.
+bb_dump() { # x z label
+    local x=$1 z=$2 label=$3 out=""
+    ctl command "execute in minecraft:the_end run data get block $x 101 $z" >/dev/null
+    ctl wait 4 >/dev/null
+    out=$(ctl messages 10 | jq -r '.chat[]' | grep -m1 'has the following block data' || true)
+    echo "  [$label] $out" >&2
+}
+
+BH_X=207; BH_Z=-6
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:entangled_chalice 2 >/dev/null
+ctl wait 4 >/dev/null
+ctl select 1 >/dev/null
+ctl wait 6 >/dev/null
+place_chalice $BH_X $BH_Z
+chalice_read $BH_X 101 $BH_Z
+BH_A_ID=$CH_ID
+say "evilcraft blood $BH_X 101 $BH_Z 1000"
+ctl wait 10 >/dev/null
+chalice_read $BH_X 101 $BH_Z
+[ "$CH_SHARED" = 1000 ] || fail "id '$BH_A_ID' reads $CH_SHARED mB before the click, expected 1000"
+# The clicked block: a chalice of another id, minted from a fresh id-less item in slot 8.
+ctl command "item replace entity @s hotbar.7 with evilcraft:entangled_chalice 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 8 >/dev/null
+ctl wait 6 >/dev/null
+place_chalice $BH_X $((BH_Z + 2))
+chalice_read $BH_X 101 $((BH_Z + 2))
+BH_B_ID=$CH_ID
+[ "$BH_B_ID" != "$BH_A_ID" ] || fail "the second chalice reused id '$BH_A_ID'"
+[ "$CH_SHARED" = 0 ] || fail "id '$BH_B_ID' reads $CH_SHARED mB before the click, expected 0"
+# The click: the carried chalice of id A on the block of id B. The item handler gives its
+# 1,000 mB to B's block tank (the block's handler is empty, so nothing fills the item first).
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+aim_at $BH_X 101 $((BH_Z + 2)) 0.5 evilcraft:entangled_chalice
+[ "$(ctl looking-at | jq -c '.block.pos // null')" = "[$BH_X,101,$((BH_Z + 2))]" ] \
+    || fail "the click aims at $(ctl looking-at | jq -c '.block.pos // null'), not the chalice at $BH_X,101,$((BH_Z + 2))"
+click_mouse
+ctl wait 10 >/dev/null
+chalice_read $BH_X 101 $BH_Z
+BH_A=$CH_SHARED
+chalice_read $BH_X 101 $((BH_Z + 2))
+BH_B=$CH_SHARED
+echo "  after the click: id '$BH_A_ID' $BH_A mB, id '$BH_B_ID' $BH_B mB" >&2
+bb_dump $BH_X $BH_Z "A store read"
+bb_dump $BH_X $((BH_Z + 2)) "B after the item gave 1,000"
+[ "$BH_B" = 1000 ] || fail "the clicked block's tank reads $BH_B mB, expected the item's 1000"
+[ "$BH_A" = 0 ] || fail "the item's id reads $BH_A mB after giving 1,000, expected 0"
+if [ "$SELFTEST" = chalicehandler ]; then
+    echo "  (selftest: must fail) asserting the item did not give its 1,000 mB"
+    [ "$BH_A" != 0 ] || fail "SELFTEST flipped: the item gave the 1,000 mB, as it should"
+fi
+# The reverse click: the same item (now empty) on the same block takes the 1,000 back.
+aim_at $BH_X 101 $((BH_Z + 2)) 0.5 evilcraft:entangled_chalice
+click_mouse
+ctl wait 10 >/dev/null
+bb_dump $BH_X $((BH_Z + 2)) "B after the reverse click"
+chalice_read $BH_X 101 $((BH_Z + 2))
+[ "$CH_SHARED" = 0 ] || fail "the block reads $CH_SHARED mB after giving back, expected 0"
+chalice_read $BH_X 101 $BH_Z
+[ "$CH_SHARED" = 1000 ] || fail "the item's id reads $CH_SHARED mB after taking back, expected 1000"
+# A third id takes the block's blood into its own tank, leaving the first untouched.
+ctl command "item replace entity @s hotbar.7 with evilcraft:entangled_chalice 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 8 >/dev/null
+ctl wait 6 >/dev/null
+place_chalice $BH_X $((BH_Z + 4))
+chalice_read $BH_X 101 $((BH_Z + 4))
+BH_C_ID=$CH_ID
+say "evilcraft blood $BH_X 101 $((BH_Z + 2)) 1000"
+ctl wait 10 >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((BH_X - 2)).5 101 $((BH_Z + 3)).5" >/dev/null
+ctl wait 6 >/dev/null
+aim_at $BH_X 101 $((BH_Z + 2)) 0.5 evilcraft:entangled_chalice
+[ "$(ctl looking-at | jq -c '.block.pos // null')" = "[$BH_X,101,$((BH_Z + 2))]" ] \
+    || fail "the third click aims at $(ctl looking-at | jq -c '.block.pos // null'), not the chalice at $BH_X,101,$((BH_Z + 2))"
+click_mouse
+ctl wait 10 >/dev/null
+chalice_read $BH_X 101 $((BH_Z + 2))
+[ "$CH_SHARED" = 0 ] || fail "the block reads $CH_SHARED mB after the third id took it, expected 0"
+chalice_read $BH_X 101 $((BH_Z + 4))
+[ "$CH_SHARED" = 1000 ] || fail "the third id reads $CH_SHARED mB, expected the block's 1000"
+chalice_read $BH_X 101 $BH_Z
+[ "$CH_SHARED" = 1000 ] || fail "the first id reads $CH_SHARED mB, expected its untouched 1000"
+echo "  the third id '$BH_C_ID' took the 1,000 mB; '$BH_A_ID' still holds its own 1,000" >&2
+# One frame of the chalices, inside this same leg.
+ctl command "execute in minecraft:the_end run tp @s $((BH_X - 3)).5 101 $((BH_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block $BH_X 101 $BH_Z >/dev/null 2>&1 || true
+SHOT="${SHOT_DIR:-$SCRATCH}/chalice-handler.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the chalices at $BH_X,101,$BH_Z, $((BH_Z + 2)) and $((BH_Z + 4)))"
+
+echo "== BC: the chalice's BER - the tank's level drawn in its bowl (0.2.27) =="
+# `RenderBlockEntityEntangledChalice` (and the dynamic model's `getFluidQuads`, the same
+# formula): one fluid quad spans 3..13 texels at y = min(0.95, amount/capacity) * 0.1875
+# + 0.8125, so 2,000 of its 4,000 mB sits at 14.5 texels and a full tank at 15.85. The
+# bowl is aimed at with the game's own ray and three frames (0 / 2,000 / 4,000 mB) are
+# taken with the HUD hidden; the parser asserts a surface appears and rises.
+# `SELFTEST=chalicerender` inverts the ordering.
+# Three traps this phase paid for on its hosted runs:
+# - the held chalice item has no resolvable item texture (a recorded cosmetic gap), and
+#   its untextured model filled the view; an empty hotbar slot keeps it out;
+# - the chat overlay is drawn over the lower half and grows with every readout, so the
+#   changed rows were chat text, not the fluid: F1 hides the HUD for the frames;
+# - the chalices of earlier phases stand around the old cell and their blood surfaces
+#   animate too, so both frames' topmost change was a background chalice at row 255.
+#   This phase builds its own platform far from all of them (the parser also reads only
+#   the central window around the aimed bowl).
+BC_X=230; BC_Z=-40
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((BC_X - 4)) 100 $((BC_Z - 4)) $((BC_X + 4)) 100 $((BC_Z + 4)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $X0.5 101 0.5" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:entangled_chalice 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl select evilcraft:entangled_chalice >/dev/null
+ctl wait 6 >/dev/null
+place_chalice $BC_X $BC_Z
+# Stand beside the bowl and aim at the fluid's own level with the game's ray. The
+# centre is computed, never concatenated: for z = -40, "$BC_Z.5" is -40.5, the centre
+# of the next cell (the stain slice's lesson).
+BC_CX=$(awk -v v="$BC_X" 'BEGIN { printf "%.1f", v + 0.5 }')
+BC_CZ=$(awk -v v="$BC_Z" 'BEGIN { printf "%.1f", v + 0.5 }')
+ctl command "execute in minecraft:the_end run tp @s $((BC_X - 2)).5 101 $((BC_Z + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at "$BC_CX" 101.9 "$BC_CZ" >/dev/null 2>&1 \
+    || fail "ctl look-at did not aim at the chalice at $BC_X,101,$BC_Z"
+ctl select 8 >/dev/null 2>&1 || true
+ctl key f1 tap >/dev/null 2>&1 || fail "ctl key f1 did not hide the HUD"
+# Let the frame settle before the baseline shot: on a slow hosted runner the offscreen
+# render is still converging (TAA) a few frames after the tp and aim, and an
+# unconverged baseline darkened the whole world in the 50477213361 frames (the void
+# pixel stayed identical while every world pixel drifted, so it is render
+# convergence, not geometry or a light change). 60 ticks of settling.
+ctl wait 60 >/dev/null
+bc_shot() { # name
+    local shot="${SHOT_DIR:-$SCRATCH}/ber-$SELFTEST-$1.png"
+    mkdir -p "$(dirname "$shot")"
+    ctl wait 4 >/dev/null
+    ctl screenshot "$shot" >/dev/null || fail "the screenshot failed"
+    echo "  shot: $shot" >&2
+    echo "$shot"
+}
+say "evilcraft blood $BC_X 101 $BC_Z 0"
+ctl wait 20 >/dev/null
+SHOT_EMPTY=$(bc_shot empty)
+# The parsed value the renderer draws from, read off the block's own mirror: 0 mB is no
+# surface, half the tank is 13 + 0.5 * 3 texels, a full one 13 + 0.95 * 3.
+bc_surface() { # expected
+    chalice_read $BC_X 101 $BC_Z
+    CH_SURFACE=$(sed -n 's/.*surface \([^ ]*\) texels.*/\1/p' <<<"$CH_READ")
+    [ "$CH_SURFACE" = "$1" ] \
+        || fail "the chalice reads surface '$CH_SURFACE' texels, expected '$1' (saved $CH_SAVED mB)"
+}
+bc_surface none
+say "evilcraft blood $BC_X 101 $BC_Z 2000"
+ctl wait 20 >/dev/null
+SHOT_HALF=$(bc_shot half)
+bc_surface 14.500
+HALF_SURFACE=$CH_SURFACE
+say "evilcraft blood $BC_X 101 $BC_Z 4000"
+ctl wait 20 >/dev/null
+SHOT_FULL=$(bc_shot full)
+bc_surface 15.850
+FULL_SURFACE=$CH_SURFACE
+BER=$(python3 "$PORT/tools/fluid_frames.py" "$SHOT_EMPTY" "$SHOT_HALF" "$SHOT_FULL") \
+    || fail "the chalice BER frames disagree: $BER"
+echo "$BER" | sed 's/^/  /' >&2
+HALF_TOP=$(sed -n 's/^half_top=\([0-9]*\).*/\1/p' <<<"$BER")
+FULL_TOP=$(sed -n 's/^full_top=\([0-9]*\).*/\1/p' <<<"$BER")
+echo "  the drawn surface: $HALF_SURFACE texels at 2,000 mB (row $HALF_TOP), $FULL_SURFACE at 4,000 mB (row $FULL_TOP)" >&2
+ctl key f1 tap >/dev/null 2>&1 || true
+if [ "$SELFTEST" = chalicerender ]; then
+    echo "  (selftest: must fail) asserting the full tank does not draw above the half one"
+    awk -v a="$HALF_SURFACE" -v b="$FULL_SURFACE" 'BEGIN { exit !(b > a) }' \
+        && fail "SELFTEST flipped: the full tank's surface ($FULL_SURFACE) is above the half's ($HALF_SURFACE), as it should"
+fi
+
+echo "== BD: the Environmental Accumulator accumulates the weather into a container (0.2.28) =="
+# `BlockEntityEnvironmentalAccumulator` (extends `BlockEntityBeacon`; one internal slot,
+# no tank): while idle it scans the item entities in the cell above itself, takes one
+# whose `evilcraft:environmental_accumulator` recipe matches the level's weather, carries
+# it for the recipe's duration (100 ticks by default), then drops the assembled product
+# and changes the weather to the recipe's output; a 1,200-tick cooldown follows, and each
+# one raises the degradation counter. The three carried weather-container recipes read
+# CLEAR, RAIN and LIGHTNING, each capturing the weather it read and leaving another:
+# clear -> CLEAR container + rain, rain -> RAIN container + clear, thunder ->
+# LIGHTNING container + rain (thunder off). A vanilla stick is taken by none of them.
+#
+# In the **Overworld**: the pin's `is_raining`/`is_thundering` are the weather levels
+# (`weather_flags`: rain > 0.2, thunder > 0.9), and the End forces both to 0
+# (`weather_for_level`), so a weather machine only reads its weather here; the levels
+# fade 0.01 a tick, so every weather change is given 120 ticks to settle.
+# `SELFTEST=accumulator` inverts the first captured type.
+OW_X=$((X0 + 20)); OW_Z=60; ACC_Y=120
+ACC_ITEM=evilcraft:environmental_accumulator
+ctl command "gamemode creative @s" >/dev/null
+ctl command "execute in minecraft:overworld run tp @s $OW_X.5 200 $OW_Z.5" >/dev/null
+ctl wait 20 >/dev/null
+ctl command "execute in minecraft:overworld run fill $((OW_X - 8)) 119 $((OW_Z - 6)) $((OW_X + 44)) 119 $((OW_Z + 6)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:overworld run fill $((OW_X - 8)) 120 $((OW_Z - 6)) $((OW_X + 44)) 126 $((OW_Z + 6)) minecraft:air" >/dev/null
+ctl wait 10 >/dev/null
+ctl command "execute in minecraft:overworld run tp @s $((OW_X - 4)).5 $ACC_Y $OW_Z.5" >/dev/null
+ctl wait 10 >/dev/null
+# The readout: `/evilcraft accumulator <pos>`, waiting for the *new* line.
+# Sets ACC_READ, ACC_STATE and ACC_DROPS.
+accumulator_read() { # x z
+    local x=$1 z=$2 prev line i
+    prev=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Environmental Accumulator' || true)
+    say "evilcraft accumulator $x $ACC_Y $z"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Environmental Accumulator' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft accumulator reply at $x,$ACC_Y,$z"
+    ACC_READ=$line
+    ACC_STATE=$(sed -n 's/.*state \([a-z]*\), tick.*/\1/p' <<<"$line")
+    ACC_DROPS=$(sed -n 's/.*drops \[\([^]]*\)\].*/\1/p' <<<"$line")
+    [ -n "$ACC_STATE" ] || fail "the accumulator readout did not parse: $line"
+    echo "  $line" >&2
+}
+# One dropped stack in the beam above the block (an item entity that can never be
+# picked up): the beam's box is the block's own cell up to two above it.
+summon_drop() { # x z snbt
+    ctl command "execute in minecraft:overworld run summon minecraft:item $1.5 $((ACC_Y + 1)).0 $2.5 $3" >/dev/null \
+        || fail "summoning $3 at $1,$((ACC_Y + 1)),$2 failed"
+    ctl wait 4 >/dev/null
+}
+# One accumulator placed at x,ACC_Y,z from its own item.
+place_accumulator() { # x z
+    ctl command "clear @s" >/dev/null
+    ctl give "$ACC_ITEM" 1 >/dev/null
+    ctl wait 4 >/dev/null
+    ctl command "execute in minecraft:overworld run tp @s $(( $1 - 2 )).5 $ACC_Y $(( $2 + 1 )).5" >/dev/null
+    ctl wait 6 >/dev/null
+    ctl look-at-block "$1" $((ACC_Y - 1)) "$2" up >/dev/null 2>&1 || true
+    ctl place "$1" $ACC_Y "$2" --item "$ACC_ITEM" >/dev/null \
+        || fail "placing the accumulator at $1,$ACC_Y,$2 failed"
+    ctl wait 8 >/dev/null
+    [ "$(block_name "$1" $ACC_Y "$2")" = "$ACC_ITEM" ] \
+        || fail "the accumulator did not place at $1,$ACC_Y,$2 (got '$(block_name "$1" $ACC_Y "$2")')"
+}
+# Out of the product's reach: an item a nearby player could pick up would vanish from
+# the readout's drops before it is read.
+stand_back() { # x z
+    ctl command "execute in minecraft:overworld run tp @s $1.5 $ACC_Y $2.5" >/dev/null
+    ctl wait 4 >/dev/null
+}
+# Let a weather change settle: the levels fade 0.01 a tick.
+settle() { ctl wait 120 >/dev/null; }
+# The Overworld twin of `comparator_rig` (that helper writes in the End): a comparator
+# reading the machine from its north face and a wire carrying the answer.
+comparator_rig_ow() { # x y z
+    ctl command "execute in minecraft:overworld run setblock $1 $2 $(($3 - 1)) minecraft:comparator[facing=south]" >/dev/null
+    ctl command "execute in minecraft:overworld run setblock $1 $2 $(($3 - 2)) minecraft:redstone_wire" >/dev/null
+    ctl wait 3 >/dev/null
+    ctl command "execute in minecraft:overworld run setblock $1 $(($2 + 1)) $(($3 - 1)) minecraft:redstone_block" >/dev/null
+    ctl wait 3 >/dev/null
+    ctl command "execute in minecraft:overworld run setblock $1 $(($2 + 1)) $(($3 - 1)) minecraft:air" >/dev/null
+    ctl wait 10 >/dev/null
+    [ "$(block_name "$1" "$2" "$(($3 - 1))")" = minecraft:comparator ] \
+        || fail "the comparator did not place at $1,$2,$(($3 - 1))"
+    [ "$(block_name "$1" "$2" "$(($3 - 2))")" = minecraft:redstone_wire ] \
+        || fail "the wire did not stay at $1,$2,$(($3 - 2))"
+}
+CONTAINER_DROP='{Item:{id:"evilcraft:weather_container",count:1},PickupDelay:32767s,Age:0s}'
+STICK_DROP='{Item:{id:"minecraft:stick",count:1},PickupDelay:32767s,Age:0s}'
+
+# 1. Clear weather: the machine reads CLEAR, captures a CLEAR container and makes it rain.
+ctl command "weather clear 6000" >/dev/null
+settle
+place_accumulator $OW_X $OW_Z
+stand_back $((OW_X - 6)) $((OW_Z + 4))
+accumulator_read $OW_X $OW_Z
+case "$ACC_READ" in *"state idle,"*"weather clear (rain false, thunder false)"*) ;; *) fail "a fresh accumulator is not idle in clear weather: $ACC_READ" ;; esac
+[ -z "$ACC_DROPS" ] || fail "a fresh accumulator already lists drops: $ACC_DROPS"
+comparator_rig_ow $OW_X $ACC_Y $OW_Z
+[ "$(cmp_signal $OW_X $ACC_Y $OW_Z)" = 15 ] || fail "the comparator beside an idle accumulator reads $(cmp_signal $OW_X $ACC_Y $OW_Z), expected 15"
+summon_drop $OW_X $OW_Z "$CONTAINER_DROP"
+ctl wait 40 >/dev/null
+# One frame of the carried item over the machine, inside this same leg (the hosted
+# workflow exports it as e2e-shots and the report read-opens it; no separate build).
+# An empty hotbar slot keeps the held block out of the view, and F1 hides the HUD.
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl command "clear @s" >/dev/null
+ctl select 8 >/dev/null 2>&1 || true
+ctl command "execute in minecraft:overworld run tp @s $((OW_X - 4)).5 $((ACC_Y + 1)) $((OW_Z + 3)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block $OW_X $ACC_Y $OW_Z up >/dev/null 2>&1 || true
+ctl wait 10 >/dev/null
+SHOT="${SHOT_DIR:-$SCRATCH}/accumulator-beam.png"
+mkdir -p "$(dirname "$SHOT")"
+ctl screenshot "$SHOT" >/dev/null || fail "the screenshot failed"
+echo "  shot: $SHOT (the carried item over the accumulator at $OW_X,$ACC_Y,$OW_Z)"
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 80 >/dev/null
+accumulator_read $OW_X $OW_Z
+CAPTURED=CLEAR
+if [ "$SELFTEST" = accumulator ]; then
+    echo "  (selftest: must fail) asserting the container did not capture CLEAR"
+    CAPTURED=RAIN
+fi
+[ "$ACC_DROPS" = "evilcraft:weather_container@1 type $CAPTURED" ] \
+    || fail "in clear weather the drops read '$ACC_DROPS', expected one weather container of type $CAPTURED"
+settle
+accumulator_read $OW_X $OW_Z
+case "$ACC_READ" in *"weather rain (rain true, thunder false)"*) ;; *) fail "the clear-weather capture did not bring rain: $ACC_READ" ;; esac
+case "$ACC_READ" in *"state cooldown,"*) ;; *) fail "the machine is not cooling down after a capture: $ACC_READ" ;; esac
+[ "$(cmp_signal $OW_X $ACC_Y $OW_Z)" = 0 ] || fail "the comparator beside a cooling accumulator reads $(cmp_signal $OW_X $ACC_Y $OW_Z), expected 0"
+
+# 2. Rain: it captures a RAIN container and clears the sky.
+place_accumulator $((OW_X + 10)) $OW_Z
+stand_back $((OW_X + 4)) $((OW_Z + 4))
+accumulator_read $((OW_X + 10)) $OW_Z
+case "$ACC_READ" in *"weather rain (rain true, thunder false)"*) ;; *) fail "the second accumulator does not read rain: $ACC_READ" ;; esac
+summon_drop $((OW_X + 10)) $OW_Z "$CONTAINER_DROP"
+ctl wait 130 >/dev/null
+accumulator_read $((OW_X + 10)) $OW_Z
+[ "$ACC_DROPS" = "evilcraft:weather_container@1 type RAIN" ] \
+    || fail "in rain the drops read '$ACC_DROPS', expected one weather container of type RAIN"
+settle
+accumulator_read $((OW_X + 10)) $OW_Z
+case "$ACC_READ" in *"weather clear (rain false, thunder false)"*) ;; *) fail "the rain capture did not clear the sky: $ACC_READ" ;; esac
+
+# 3. Thunder: LIGHTNING reads, so it captures a LIGHTNING container and leaves rain.
+ctl command "weather thunder 6000" >/dev/null
+settle
+place_accumulator $((OW_X + 20)) $OW_Z
+stand_back $((OW_X + 14)) $((OW_Z + 4))
+accumulator_read $((OW_X + 20)) $OW_Z
+case "$ACC_READ" in *"weather lightning (rain true, thunder true)"*) ;; *) fail "the third accumulator does not read lightning: $ACC_READ" ;; esac
+summon_drop $((OW_X + 20)) $OW_Z "$CONTAINER_DROP"
+ctl wait 130 >/dev/null
+accumulator_read $((OW_X + 20)) $OW_Z
+[ "$ACC_DROPS" = "evilcraft:weather_container@1 type LIGHTNING" ] \
+    || fail "in a thunderstorm the drops read '$ACC_DROPS', expected one weather container of type LIGHTNING"
+settle
+accumulator_read $((OW_X + 20)) $OW_Z
+case "$ACC_READ" in *"weather rain (rain true, thunder false)"*) ;; *) fail "the lightning capture did not leave rain: $ACC_READ" ;; esac
+
+# 4. The counterfactual: an item no recipe names is never taken.
+place_accumulator $((OW_X + 30)) $OW_Z
+stand_back $((OW_X + 24)) $((OW_Z + 4))
+accumulator_read $((OW_X + 30)) $OW_Z
+summon_drop $((OW_X + 30)) $OW_Z "$STICK_DROP"
+ctl wait 130 >/dev/null
+accumulator_read $((OW_X + 30)) $OW_Z
+[ "$ACC_DROPS" = "minecraft:stick@1" ] || fail "a stick in the beam became '$ACC_DROPS'"
+case "$ACC_READ" in *"state idle,"*) ;; *) fail "the machine took a stick: $ACC_READ" ;; esac
+
+# 5. The two items are given and read back, and the block's own loot table gives the core
+#    (by design: the block is a Dark Temple find, the core crafts the sanguinary variant).
+ctl command "clear @s" >/dev/null
+ctl give evilcraft:weather_container 1 >/dev/null
+ctl give evilcraft:environmental_accumulation_core 1 >/dev/null
+ctl wait 6 >/dev/null
+ACC_INV=$(ctl inventory)
+[ "$(jq -r '.counts["evilcraft:weather_container"] // 0' <<<"$ACC_INV")" = 1 ] \
+    || fail "the Weather Container did not read back in the inventory: $ACC_INV"
+[ "$(jq -r '.counts["evilcraft:environmental_accumulation_core"] // 0' <<<"$ACC_INV")" = 1 ] \
+    || fail "the Environmental Accumulation Core did not read back in the inventory: $ACC_INV"
+ctl command "clear @s" >/dev/null
+ctl command "execute in minecraft:overworld run setblock $((OW_X + 38)) $ACC_Y $OW_Z evilcraft:environmental_accumulator" >/dev/null
+ctl command "loot give @s mine $((OW_X + 38)) $ACC_Y $OW_Z" >/dev/null
+ctl wait 4 >/dev/null
+CORES=$(ctl inventory | jq -r '.counts["evilcraft:environmental_accumulation_core"] // 0')
+[ "$CORES" = 1 ] || fail "the accumulator's loot table gave $CORES cores, expected 1"
+
+echo "== BE: the Sanguinary Environmental Accumulator runs on its eight tanks (0.2.29) =="
+# `BlockEntitySanguinaryEnvironmentalAccumulator` + `AccumulateItemTickAction`: the
+# second environmental accumulator, the one that runs on blood. Its virtual tank is
+# `VirtualTank(spreadEvenly)` over the eight tanks at (-3,0,-1) (-3,0,1) (3,0,-1)
+# (3,0,1) (-1,0,-3) (-1,0,3) (1,0,-3) (1,0,3): amount = smallest non-empty child x 8,
+# a drain spread evenly. One operation of a weather-container recipe costs
+# `cooldown_time x baseUsage` = 1,200 x 50 = 60,000 mB over its 100 ticks.
+# The ring must be whole (`canWork`): with seven tanks nothing runs; the eighth
+# starts it. The same container in clear weather makes a CLEAR one (the weather
+# differential). `SELFTEST=sanguinary` inverts the spent amount.
+# In the Overworld (the End forces the weather off), on its own platform.
+SAN_ITEM=evilcraft:sanguinary_environmental_accumulator
+SAN_Y=120
+SAN_X=$((OW_X + 60)); SAN_Z=60
+SAN_X2=$((SAN_X + 14))
+SAN_TANK_OFFSETS=("-3 -1" "-3 1" "3 -1" "3 1" "-1 -3" "-1 3" "1 -3" "1 3")
+ctl command "gamemode creative @s" >/dev/null
+# The BD accumulator machines are still idle in the Overworld with their
+# captured containers dropped above them; an idle one re-captures its own
+# product and flips the weather mid-window (measured: rain -> clear during a
+# menu wait). Their items are no longer needed, so clear them here.
+ctl command "execute in minecraft:overworld positioned 235 120 60 run kill @e[type=minecraft:item,distance=..25]" >/dev/null 2>&1 || true
+ctl command "execute in minecraft:overworld run tp @s $SAN_X.5 200 $SAN_Z.5" >/dev/null
+ctl wait 20 >/dev/null
+ctl command "execute in minecraft:overworld run fill $((SAN_X - 5)) 119 $((SAN_Z - 5)) $((SAN_X2 + 5)) 119 $((SAN_Z + 5)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:overworld run fill $((SAN_X - 5)) 120 $((SAN_Z - 5)) $((SAN_X2 + 5)) 126 $((SAN_Z + 5)) minecraft:air" >/dev/null
+ctl wait 10 >/dev/null
+# `place_sanguinary X Z`: the machine from its own item.
+place_sanguinary() { # x z
+    ctl command "clear @s" >/dev/null
+    ctl give "$SAN_ITEM" 1 >/dev/null
+    ctl wait 4 >/dev/null
+    ctl command "execute in minecraft:overworld run tp @s $(( $1 - 2 )).5 $SAN_Y $(( $2 + 1 )).5" >/dev/null
+    ctl wait 6 >/dev/null
+    ctl look-at-block "$1" $((SAN_Y - 1)) "$2" up >/dev/null 2>&1 || true
+    ctl place "$1" $SAN_Y "$2" --item "$SAN_ITEM" >/dev/null \
+        || fail "placing the sanguinary accumulator at $1,$SAN_Y,$2 failed"
+    ctl wait 8 >/dev/null
+    [ "$(block_name "$1" $SAN_Y "$2")" = "$SAN_ITEM" ] \
+        || fail "the sanguinary accumulator did not place at $1,$SAN_Y,$2 (got '$(block_name "$1" $SAN_Y "$2")')"
+}
+# `fill_ring X Z COUNT`: place the first COUNT tanks of the ring and give each 16,000 mB.
+fill_ring() { # x z count
+    local x=$1 z=$2 count=$3 n=0 pair ox oz
+    for pair in "${SAN_TANK_OFFSETS[@]}"; do
+        [ $n -lt "$count" ] || break
+        read -r ox oz <<<"$pair"
+        ctl command "execute in minecraft:overworld run setblock $((x + ox)) $SAN_Y $((z + oz)) evilcraft:dark_tank" >/dev/null
+        say "evilcraft blood $((x + ox)) $SAN_Y $((z + oz)) 16000"
+        n=$((n + 1))
+    done
+    ctl wait 10 >/dev/null
+}
+# `sanguinary_read X Z`: the readout line; sets SAN_READ, SAN_TANK, SAN_TANKS,
+# SAN_PROGRESS, SAN_DURATION, SAN_IN and SAN_OUT.
+sanguinary_read() { # x z
+    local x=$1 z=$2 prev line i
+    prev=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Sanguinary Environmental Accumulator' || true)
+    say "evilcraft sanguinary $x $SAN_Y $z"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 20 | jq -r '.chat[]' | grep -m1 'Sanguinary Environmental Accumulator' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft sanguinary reply at $x,$SAN_Y,$z"
+    SAN_READ=$line
+    SAN_TANK=$(sed -n 's/.*tank \([0-9]*\) mB .*/\1/p' <<<"$line")
+    SAN_TANKS=$(sed -n 's/.*tanks \([0-9]*\)\/8,.*/\1/p' <<<"$line")
+    SAN_PROGRESS=$(sed -n 's/.*progress \([0-9]*\)\/\([0-9]*\),.*/\1/p' <<<"$line")
+    SAN_DURATION=$(sed -n 's/.*progress \([0-9]*\)\/\([0-9]*\),.*/\2/p' <<<"$line")
+    SAN_IN=$(sed -n 's/.* in \([^,]*\), out \([^,]*\), weather.*/\1/p' <<<"$line")
+    SAN_OUT=$(sed -n 's/.* in \([^,]*\), out \([^,]*\), weather.*/\2/p' <<<"$line")
+    [ -n "$SAN_TANK" ] || fail "the sanguinary readout did not parse: $line"
+    echo "  $line" >&2
+}
+# A Weather Container in the machine's slot 0 through its own six-slot menu.
+# Soft: if the menu does not open it returns 1 (the caller falls back to
+# /item replace block and fails the phase at its end), so one run still proves
+# the tick and reports the menu's state.
+menu_insert_container() { # x z
+    ctl command "clear @s" >/dev/null
+    ctl give evilcraft:weather_container 1 >/dev/null
+    ctl wait 4 >/dev/null
+    # An empty hand for the click: the held item must not take the interaction.
+    ctl select 9 >/dev/null
+    ctl wait 2 >/dev/null
+    ctl command "execute in minecraft:overworld run tp @s $(( $1 - 2 )).5 $SAN_Y $2.5" >/dev/null
+    ctl wait 6 >/dev/null
+    local out st
+    out=$(ctl interact "$1" $SAN_Y "$2" west 2>&1) \
+        || { echo "  MENU-SOFT-FAIL: the click failed: $(tr -d '\n' <<<"$out" | cut -c1-200)" >&2; return 1; }
+    if ! ctl wait-for screen container --timeout 20 >/dev/null; then
+        st=$(ctl state)
+        echo "  MENU-SOFT-FAIL: no menu (screen=$(jq -r '.screen // ""' <<<"$st") target=$(jq -c '.target' <<<"$st") dim=$(jq -r '.server.dimension' <<<"$st") pos=$(jq -c '.player.position' <<<"$st") interact=$(tr -d '\n' <<<"$out" | cut -c1-160))" >&2
+        return 1
+    fi
+    local slots
+    slots=$(ctl screen | jq '[.slots[] | select(.slot >= 300)] | length' 2>/dev/null || echo 0)
+    [ "$slots" = 6 ] || { echo "  MENU-SOFT-FAIL: the menu shows $slots slots, expected 6" >&2; return 1; }
+    put_in_slot 300 evilcraft:weather_container
+    # One frame of the open menu, inside this same leg: the six slots and the tank line.
+    local shot="${SHOT_DIR:-$SCRATCH}/sanguinary-menu-$1-$2.png"
+    mkdir -p "$(dirname "$shot")"
+    ctl screenshot "$shot" >/dev/null || fail "the screenshot failed"
+    echo "  shot: $shot (the sanguinary accumulator's six-slot menu at $1,$SAN_Y,$2)" >&2
+    ctl close >/dev/null 2>&1 || true
+    ctl wait 12 >/dev/null
+}
+
+# 1. Seven tanks: the ring is incomplete, so nothing runs and no tank moves.
+ctl command "weather rain 6000" >/dev/null
+settle
+fill_ring $SAN_X $SAN_Z 7
+place_sanguinary $SAN_X $SAN_Z
+echo "  block at $SAN_X $SAN_Y $SAN_Z: $(block_name $SAN_X $SAN_Y $SAN_Z)" >&2
+# Control first: a known-good mod menu (the blood chest, 11 slots) opened the
+# same way, in the same dimension - if this fails, the Overworld menu path is
+# the problem, not this machine.
+SAN_CTRL_X=$((SAN_X + 8))
+ctl command "execute in minecraft:overworld run setblock $SAN_CTRL_X $SAN_Y $SAN_Z evilcraft:blood_chest" >/dev/null
+ctl wait 10 >/dev/null
+open_menu $SAN_CTRL_X $SAN_Y $SAN_Z 11 minecraft:overworld
+ctl close >/dev/null 2>&1 || true
+ctl wait 10 >/dev/null
+ctl command "execute in minecraft:overworld run setblock $SAN_CTRL_X $SAN_Y $SAN_Z minecraft:air" >/dev/null
+echo "  control: the blood chest's menu opened in the Overworld" >&2
+# The readout first: it proves the machine's block entity exists before any menu.
+sanguinary_read $SAN_X $SAN_Z
+[ "$SAN_TANKS" = 7 ] || fail "a seven-tank ring reads $SAN_TANKS tanks, expected 7"
+SAN_MENU_OK=0
+# Insert the container through the menu when it opens; otherwise through
+# /item replace block, which takes the same mod_container(state) lookup the
+# menu does (so its reply says whether the server's container map has it).
+# The phase still fails at its end when no menu ever opened.
+san_insert() { # x z
+    if menu_insert_container "$1" "$2"; then
+        SAN_MENU_OK=1
+        return 0
+    fi
+    ctl close >/dev/null 2>&1 || true
+    ctl wait 6 >/dev/null
+    echo "  inserting with /item replace block instead at $1,$SAN_Y,$2 (container map probe)" >&2
+    ctl command "execute in minecraft:overworld run item replace block $1 $SAN_Y $2 container.0 with evilcraft:weather_container 1"
+    ctl wait 10 >/dev/null
+}
+san_insert $SAN_X $SAN_Z
+sanguinary_read $SAN_X $SAN_Z
+[ "$SAN_IN" = "evilcraft:weather_container@1" ] || fail "the container never reached slot 0 ($SAN_IN)"
+SAN_SEVEN=$SAN_TANK
+ctl wait 130 >/dev/null
+sanguinary_read $SAN_X $SAN_Z
+[ "$SAN_TANK" = "$SAN_SEVEN" ] || fail "a seven-tank ring spent $((SAN_SEVEN - SAN_TANK)) mB"
+[ "$SAN_OUT" = "empty@0" ] || fail "a seven-tank ring produced $SAN_OUT"
+[ "$SAN_PROGRESS" = 0 ] || fail "a seven-tank ring sits at progress $SAN_PROGRESS"
+
+# 2. The eighth tank completes the ring: the same machine and item now run in rain.
+read -r OX OZ <<<"${SAN_TANK_OFFSETS[7]}"
+ctl command "execute in minecraft:overworld run setblock $((SAN_X + OX)) $SAN_Y $((SAN_Z + OZ)) evilcraft:dark_tank" >/dev/null
+say "evilcraft blood $((SAN_X + OX)) $SAN_Y $((SAN_Z + OZ)) 16000"
+ctl wait 10 >/dev/null
+sanguinary_read $SAN_X $SAN_Z
+[ "$SAN_TANKS" = 8 ] || fail "the completed ring reads $SAN_TANKS tanks, expected 8"
+TANK_BEFORE=$SAN_TANK
+[ "$TANK_BEFORE" = 128000 ] || fail "eight full tanks read $TANK_BEFORE mB, expected 128000"
+# Re-assert rain for the window: the leftover accumulator machines could still
+# have flipped the weather between the ring's completion and here.
+ctl command "weather rain 6000" >/dev/null
+ctl wait 130 >/dev/null
+sanguinary_read $SAN_X $SAN_Z
+[ "$SAN_IN" = "empty@0" ] || fail "the accumulated container is still in slot 0 ($SAN_IN)"
+[ "$SAN_OUT" = "evilcraft:weather_container@1 type RAIN" ] \
+    || fail "rain produced '$SAN_OUT', expected one weather container of type RAIN"
+SPENT=$((TANK_BEFORE - SAN_TANK))
+EXPECT_SPENT=60000
+if [ "$SELFTEST" = sanguinary ]; then
+    echo "  (selftest: must fail) asserting the machine spent nothing"
+    EXPECT_SPENT=0
+fi
+[ "$SPENT" = "$EXPECT_SPENT" ] \
+    || fail "the operation spent $SPENT mB, expected $EXPECT_SPENT (tank $TANK_BEFORE -> $SAN_TANK)"
+[ "$SAN_PROGRESS" = 0 ] || fail "the finished operation sits at progress $SAN_PROGRESS"
+echo "  100 ticks: $SAN_OUT for one consumer, the virtual tank $TANK_BEFORE -> $SAN_TANK ($SPENT mB)" >&2
+
+# 3. The weather differential: the same container in clear weather makes a CLEAR one.
+ctl command "weather clear 6000" >/dev/null
+settle
+fill_ring $SAN_X2 $SAN_Z 8
+place_sanguinary $SAN_X2 $SAN_Z
+san_insert $SAN_X2 $SAN_Z
+sanguinary_read $SAN_X2 $SAN_Z
+TANK_BEFORE=$SAN_TANK
+ctl wait 130 >/dev/null
+sanguinary_read $SAN_X2 $SAN_Z
+[ "$SAN_OUT" = "evilcraft:weather_container@1 type CLEAR" ] \
+    || fail "clear weather produced '$SAN_OUT', expected one weather container of type CLEAR"
+[ "$((TANK_BEFORE - SAN_TANK))" = 60000 ] \
+    || fail "the clear-weather operation spent $((TANK_BEFORE - SAN_TANK)) mB, expected 60000"
+
+# 4. The machine breaks into itself in survival with a pickaxe (its loot table and tag).
+ctl command "item replace entity @s hotbar.0 with minecraft:diamond_pickaxe 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl command "execute in minecraft:overworld run tp @s $((SAN_X - 2)).5 $SAN_Y $((SAN_Z - 2)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 4 >/dev/null
+SAN_BREAK=$(ctl break $SAN_X $SAN_Y $SAN_Z) || fail "the sanguinary accumulator did not break"
+ctl wait 10 >/dev/null
+[ "$(block_name $SAN_X $SAN_Y $SAN_Z)" = "minecraft:air" ] || fail "the machine is still $(block_name $SAN_X $SAN_Y $SAN_Z) after mining"
+[ "$(jq -r --arg i "$SAN_ITEM" '.drops[$i] // 0' <<<"$SAN_BREAK")" -ge 1 ] \
+    || fail "the survival break of $SAN_ITEM dropped nothing: $(jq -c '.drops' <<<"$SAN_BREAK")"
+echo "  break: $(jq -c '{block, drops, picked_up, items_left_on_ground}' <<<"$SAN_BREAK")" >&2
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+
+[ "$SAN_MENU_OK" = 1 ] || fail "the sanguinary's menu never opened in two attempts (the MENU-SOFT-FAIL dumps above carry the state)"
+
+# ===========================================================================
+# BF (0.2.30): the Spirit Furnace - the hollow cube, its tank and the spirit cook.
+# ===========================================================================
+echo "== BF: the Spirit Furnace cooks a spirit inside its hollow cube (0.2.30) =="
+SF_ITEM=evilcraft:spirit_furnace
+SF_BOX=evilcraft:box_of_eternal_closure
+
+# sf_build X Y Z DIM: a hollow cube of Dark Blood Bricks with the controller at (X,Y,Z).
+sf_build() { # x y z dim
+    local x=$1 y=$2 z=$3 d=$4 i j k b last=$(($4 - 1))
+    # Stand beside the site first: a setblock in an unloaded chunk is refused
+    # ("That position is not loaded") and the previous phase leaves the player far away.
+    ctl command "execute in minecraft:the_end run tp @s $((x - 3)).5 $y $((z + 1)).5" >/dev/null
+    ctl wait 10 >/dev/null
+    for i in $(seq 0 $last); do
+        for j in $(seq 0 $last); do
+            for k in $(seq 0 $last); do
+                if [ $i -ne 0 ] && [ $j -ne 0 ] && [ $k -ne 0 ] && [ $i -ne $last ] && [ $j -ne $last ] && [ $k -ne $last ]; then
+                    continue
+                fi
+                b=evilcraft:dark_blood_brick
+                if [ $i -eq 0 ] && [ $j -eq 0 ] && [ $k -eq 0 ]; then b=$SF_ITEM; fi
+                ctl command "execute in minecraft:the_end run setblock $((x + i)) $((y + j)) $((z + k)) $b" >/dev/null
+            done
+        done
+    done
+    ctl wait 10 >/dev/null
+    [ "$(block_name "$x" "$y" "$z")" = "$SF_ITEM" ] \
+        || fail "the controller did not place at $x,$y,$z (got '$(block_name "$x" "$y" "$z")')"
+}
+
+# sf_read X Y Z: the readout line, parsed into SF_FORMED, SF_SIZE, SF_INNER,
+# SF_TANK, SF_PROGRESS, SF_DURATION, SF_SPIRIT, SF_FITS and SF_DROPS.
+sf_read() { # x y z
+    local prev line i
+    prev=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Spirit Furnace \[' || true)
+    say "evilcraft furnace $1 $2 $3"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Spirit Furnace \[' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft furnace reply at $1 $2 $3"
+    SF_LINE=$line
+    SF_FORMED=$(sed -n 's/.*formed=\([a-z]*\),.*/\1/p' <<<"$line")
+    SF_SIZE=$(sed -n 's/.*size \([0-9]*x[0-9]*x[0-9]*\), inner.*/\1/p' <<<"$line")
+    SF_INNER=$(sed -n 's/.*inner \([0-9]*x[0-9]*x[0-9]*\),.*/\1/p' <<<"$line")
+    SF_TANK=$(sed -n 's/.*tank \([0-9]*\)\/[0-9]* mB.*/\1/p' <<<"$line")
+    SF_PROGRESS=$(sed -n 's/.*progress \([0-9]*\)\/[0-9]*.*/\1/p' <<<"$line")
+    SF_DURATION=$(sed -n 's/.*progress [0-9]*\/\([0-9]*\).*/\1/p' <<<"$line")
+    SF_SPIRIT=$(sed -n 's/.*spirit \([^,]*\), fits=.*/\1/p' <<<"$line")
+    SF_FITS=$(sed -n 's/.*fits=\([a-z]*\), drops.*/\1/p' <<<"$line")
+    SF_DROPS=$(sed -n 's/.*drops \[\([^]]*\)\].*/\1/p' <<<"$line")
+    [ -n "$SF_TANK" ] || fail "the furnace readout did not parse: $line"
+    echo "  $line" >&2
+}
+
+# sf_box X Y Z SPIRIT|none: put a box carrying SPIRIT in the box slot.
+sf_box() { # x y z spirit
+    local item=minecraft:air
+    [ "$4" = none ] || item="$SF_BOX[minecraft:custom_data={spirit:\"$4\"}]"
+    ctl command "execute in minecraft:the_end run item replace block $1 $2 $3 container.1 with $item" >/dev/null
+    ctl wait 4 >/dev/null
+}
+
+# sf_clear X Y Z: the four drop slots emptied.
+sf_clear() { # x y z
+    local slot
+    for slot in 2 3 4 5; do
+        ctl command "execute in minecraft:the_end run item replace block $1 $2 $3 container.$slot with minecraft:air" >/dev/null
+    done
+    ctl wait 4 >/dev/null
+}
+
+# 1. The hollow cube forms around its controller, empty.
+SF_X=$((X0 + 4)); SF_Y=101; SF_Z=2
+SF_X2=$((X0 + 10)); SF_Z2=6
+# The arena floor can be holed by an earlier phase and an earlier phase can leave
+# the player dead (a mob hit while survival); the clicks below need solid ground
+# and a live player, so force-load the site, lay the floor, and respawn first.
+ctl command "execute in minecraft:the_end run forceload add $((SF_X - 4)) $((SF_Z - 2)) $((SF_X2 + 6)) $((SF_Z2 + 6))" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((SF_X - 3)) 100 $((SF_Z - 1)) $((SF_X2 + 5)) 100 $((SF_Z2 + 5)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((SF_X - 3)).5 $SF_Y $((SF_Z + 1)).5" >/dev/null
+ctl wait 10 >/dev/null
+SF_HEALTH=$(ctl state | jq -r '.player.health // 0')
+if [ "${SF_HEALTH%.*}" = 0 ]; then
+    ctl respawn >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+fi
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+sf_build $SF_X $SF_Y $SF_Z 3
+sf_read $SF_X $SF_Y $SF_Z
+[ "$SF_FORMED" = true ] || fail "the 3x3x3 cube of Dark Blood Bricks did not form (formed=$SF_FORMED)"
+[ "$SF_SIZE" = 2x2x2 ] || fail "the 3x3x3 cube reads size $SF_SIZE, expected 2x2x2"
+[ "$SF_INNER" = 1x1x1 ] || fail "the 3x3x3 cube reads inner $SF_INNER, expected 1x1x1"
+[ "$SF_TANK" = 0 ] || fail "a fresh furnace holds $SF_TANK mB"
+[ "$SF_SPIRIT" = none ] || fail "an empty box slot reads spirit $SF_SPIRIT"
+
+# 2. Its ten-slot menu opens; one frame of it, inside this same leg.
+open_menu $SF_X $SF_Y $SF_Z 10
+SF_MENU_SHOT="${SHOT_DIR:-$SCRATCH}/spirit-furnace-menu.png"
+mkdir -p "$(dirname "$SF_MENU_SHOT")"
+ctl screenshot "$SF_MENU_SHOT" >/dev/null || fail "the spirit furnace menu screenshot failed"
+echo "  shot: $SF_MENU_SHOT (the spirit furnace's ten-slot menu at $SF_X,$SF_Y,$SF_Z)" >&2
+ctl close >/dev/null 2>&1 || true
+ctl wait 8 >/dev/null
+
+# 3. A chicken cooks in 40 ticks for exactly 1,000 mB: the tank is filled with
+#    exactly one cycle, so it must end empty with a drop in a slot.
+sf_box $SF_X $SF_Y $SF_Z minecraft:chicken
+say "evilcraft blood $SF_X $SF_Y $SF_Z 1000"
+ctl wait 4 >/dev/null
+sf_read $SF_X $SF_Y $SF_Z
+[ "$SF_SPIRIT" = minecraft:chicken ] || fail "the box's spirit reads $SF_SPIRIT, expected minecraft:chicken"
+[ "$SF_FITS" = true ] || fail "a chicken does not fit the 3x3x3 cube"
+ctl wait 60 >/dev/null
+sf_read $SF_X $SF_Y $SF_Z
+[ -n "$SF_DROPS" ] || fail "the chicken cook dropped nothing (drops [])"
+SF_SPENT=$((1000 - SF_TANK))
+SF_EXPECT=1000
+if [ "$SELFTEST" = furnace ]; then
+    echo "  (selftest: must fail) asserting the furnace spent nothing"
+    SF_EXPECT=0
+fi
+[ "$SF_SPENT" = "$SF_EXPECT" ] || fail "the furnace spent $SF_SPENT mB, expected $SF_EXPECT (tank $SF_TANK)"
+[ "$SF_PROGRESS" = 0 ] || fail "the finished cook sits at progress $SF_PROGRESS"
+echo "  40 ticks: a chicken cooked for $SF_SPENT mB, drops [$SF_DROPS]" >&2
+
+# 4. A zombie does NOT fit the same cube (the mod's own gametest), so the same
+#    blood is not spent over the same window.
+sf_clear $SF_X $SF_Y $SF_Z
+sf_box $SF_X $SF_Y $SF_Z minecraft:zombie
+say "evilcraft blood $SF_X $SF_Y $SF_Z 5000"
+ctl wait 30 >/dev/null
+sf_read $SF_X $SF_Y $SF_Z
+[ "$SF_FITS" = false ] || fail "a zombie fits a 3x3x3 cube (the mod's gametest says it must not)"
+[ "$SF_TANK" = 5000 ] || fail "a too-big spirit spent $((5000 - SF_TANK)) mB"
+[ "$SF_PROGRESS" = 0 ] || fail "a too-big spirit sits at progress $SF_PROGRESS"
+[ -z "$SF_DROPS" ] || fail "a too-big spirit dropped [$SF_DROPS]"
+
+# 5. A 4x4x4 cube fits the zombie, and it cooks there.
+sf_build $SF_X2 $SF_Y $SF_Z2 4
+sf_read $SF_X2 $SF_Y $SF_Z2
+[ "$SF_FORMED" = true ] || fail "the 4x4x4 cube did not form"
+[ "$SF_SIZE" = 3x3x3 ] || fail "the 4x4x4 cube reads size $SF_SIZE, expected 3x3x3"
+sf_box $SF_X2 $SF_Y $SF_Z2 minecraft:zombie
+# The zombie's rotten flesh is `set_count uniform 0..2`, so a completed cycle can
+# legitimately drop nothing (measured: this assertion flaked in hosted runs
+# 50603941031 and 50617348281 of 0.2.31): retry the cook, bounded.
+for SF_ATTEMPT in 1 2 3 4; do
+    say "evilcraft blood $SF_X2 $SF_Y $SF_Z2 10000"
+    ctl wait 260 >/dev/null
+    sf_read $SF_X2 $SF_Y $SF_Z2
+    [ -n "$SF_DROPS" ] && break
+    sf_clear $SF_X2 $SF_Y $SF_Z2
+done
+[ "$SF_FITS" = true ] || fail "a zombie does not fit a 4x4x4 cube"
+[ -n "$SF_DROPS" ] || fail "the zombie cook dropped nothing in four cycles"
+[ "$SF_TANK" -lt 10000 ] || fail "the 4x4x4 furnace spent nothing"
+echo "  the 4x4x4 cube cooks the zombie: tank $SF_TANK, drops [$SF_DROPS] (attempt $SF_ATTEMPT)" >&2
+
+# 6. One brick out: the cube is no longer formed and no blood moves.
+ctl command "execute in minecraft:the_end run setblock $SF_X2 $((SF_Y + 1)) $SF_Z2 minecraft:air" >/dev/null
+ctl wait 6 >/dev/null
+sf_read $SF_X2 $SF_Y $SF_Z2
+[ "$SF_FORMED" = false ] || fail "the cube reads formed after a brick was taken out"
+SF_OPEN_TANK=$SF_TANK
+ctl wait 20 >/dev/null
+sf_read $SF_X2 $SF_Y $SF_Z2
+[ "$SF_TANK" = "$SF_OPEN_TANK" ] || fail "an open cube spent $((SF_OPEN_TANK - SF_TANK)) mB"
+
+# ===========================================================================
+# BG (0.2.31): the Spirit Reanimator - a boxed spirit and an egg into its egg.
+# ===========================================================================
+echo "== BG: the Spirit Reanimator turns a boxed spirit and an egg into its spawn egg (0.2.31) =="
+RA_ITEM=evilcraft:spirit_reanimator
+RA_SPIRIT_EGG=evilcraft:spirit_spawn_egg
+RA_X=$((X0 + 16)); RA_Y=101; RA_Z=-10
+
+# ra_read X Y Z: the readout line, parsed into RA_TANK, RA_STATE, RA_PROGRESS,
+# RA_BOX, RA_EGG, RA_OUT, RA_OUT_ITEM, RA_OUT_COUNT and RA_OUT_ENTITY.
+ra_read() { # x y z
+    local prev line i
+    prev=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Spirit Reanimator \[' || true)
+    say "evilcraft reanimator $1 $2 $3"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Spirit Reanimator \[' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft reanimator reply at $1 $2 $3"
+    RA_LINE=$line
+    RA_TANK=$(sed -n 's/.*tank \([0-9]*\)\/[0-9]* mB.*/\1/p' <<<"$line")
+    RA_STATE=$(sed -n 's/.*state \([a-z]*\), progress.*/\1/p' <<<"$line")
+    RA_PROGRESS=$(sed -n 's/.*progress \([0-9]*\)\/[0-9]*.*/\1/p' <<<"$line")
+    RA_BOX=$(sed -n 's/.*box \([^,]*\), egg.*/\1/p' <<<"$line")
+    RA_EGG=$(sed -n 's/.*egg \([^,]*\), out.*/\1/p' <<<"$line")
+    RA_OUT=$(sed -n 's/.*out \([^,]*\), t=.*/\1/p' <<<"$line")
+    RA_OUT_ITEM=$(sed -n 's/^\([^@]*\)@.*/\1/p' <<<"$RA_OUT")
+    RA_OUT_COUNT=$(sed -n 's/^[^@]*@\([0-9]*\).*/\1/p' <<<"$RA_OUT")
+    RA_OUT_ENTITY=$(sed -n 's/.* entity \([^ ]*\).*/\1/p' <<<"$RA_OUT")
+    [ -n "$RA_TANK" ] || fail "the reanimator readout did not parse: $line"
+    echo "  $line" >&2
+}
+
+# ra_box X Y Z SPIRIT: put a box carrying SPIRIT in the box slot (slot 1).
+ra_box() { # x y z spirit
+    ctl command "execute in minecraft:the_end run item replace block $1 $2 $3 container.1 with evilcraft:box_of_eternal_closure[minecraft:custom_data={spirit:\"$4\"}]" >/dev/null
+    ctl wait 4 >/dev/null
+}
+
+# A site of its own: floor, force-load, live player, then the machine.
+ctl command "execute in minecraft:the_end run forceload add $((RA_X - 4)) $((RA_Z - 4)) $((RA_X + 4)) $((RA_Z + 4))" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((RA_X - 3)) 100 $((RA_Z - 3)) $((RA_X + 3)) 108 $((RA_Z + 3)) minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((RA_X - 3)) 100 $((RA_Z - 3)) $((RA_X + 3)) 100 $((RA_Z + 3)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((RA_X - 2)).5 $RA_Y $((RA_Z + 1)).5" >/dev/null
+ctl wait 10 >/dev/null
+RA_HEALTH=$(ctl state | jq -r '.player.health // 0')
+if [ "${RA_HEALTH%.*}" = 0 ]; then
+    ctl respawn >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+fi
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+ctl command "execute in minecraft:the_end run setblock $RA_X $RA_Y $RA_Z $RA_ITEM" >/dev/null
+ctl wait 6 >/dev/null
+[ "$(block_name $RA_X $RA_Y $RA_Z)" = "$RA_ITEM" ] \
+    || fail "the reanimator did not place at $RA_X,$RA_Y,$RA_Z (got '$(block_name $RA_X $RA_Y $RA_Z)')"
+ra_read $RA_X $RA_Y $RA_Z
+[ "$RA_TANK" = 0 ] || fail "a fresh reanimator holds $RA_TANK mB"
+[ "$RA_BOX" = none ] || fail "an empty box slot reads $RA_BOX"
+[ "$RA_OUT" = empty@0 ] || fail "a fresh reanimator's output reads $RA_OUT"
+
+# 1. Its eight-slot menu opens; one frame of it, inside this same leg.
+open_menu $RA_X $RA_Y $RA_Z 8
+RA_SHOT="${SHOT_DIR:-$SCRATCH}/spirit-reanimator-menu.png"
+mkdir -p "$(dirname "$RA_SHOT")"
+ctl screenshot "$RA_SHOT" >/dev/null || fail "the spirit reanimator menu screenshot failed"
+echo "  shot: $RA_SHOT (the spirit reanimator's eight-slot menu at $RA_X,$RA_Y,$RA_Z)" >&2
+ctl close >/dev/null 2>&1 || true
+ctl wait 8 >/dev/null
+
+# 2. A box and blood but no egg: the clock does not run and nothing is spent.
+ra_box $RA_X $RA_Y $RA_Z minecraft:zombie
+say "evilcraft blood $RA_X $RA_Y $RA_Z 2500"
+ctl wait 6 >/dev/null
+ra_read $RA_X $RA_Y $RA_Z
+[ "$RA_BOX" = minecraft:zombie ] || fail "the box's spirit reads $RA_BOX, expected minecraft:zombie"
+[ "$RA_TANK" = 2500 ] || fail "the harness set $RA_TANK mB, expected 2500"
+ctl wait 70 >/dev/null
+ra_read $RA_X $RA_Y $RA_Z
+[ "$RA_TANK" = 2500 ] || fail "a reanimator with no egg spent $((2500 - RA_TANK)) mB"
+[ "$RA_PROGRESS" = 0 ] || fail "a reanimator with no egg sits at progress $RA_PROGRESS"
+
+# 3. One egg in: 500 ticks turn the zombie box into a zombie spawn egg for exactly 2,500 mB.
+ctl command "execute in minecraft:the_end run item replace block $RA_X $RA_Y $RA_Z container.2 with minecraft:egg 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl wait 520 >/dev/null
+ra_read $RA_X $RA_Y $RA_Z
+RA_SPENT=$((2500 - RA_TANK))
+RA_EXPECT=2500
+if [ "$SELFTEST" = reanimator ]; then
+    echo "  (selftest: must fail) asserting the reanimator spent nothing"
+    RA_EXPECT=0
+fi
+[ "$RA_SPENT" = "$RA_EXPECT" ] || fail "the reanimator spent $RA_SPENT mB, expected $RA_EXPECT (tank $RA_TANK)"
+[ "$RA_PROGRESS" = 0 ] || fail "the finished reanimation sits at progress $RA_PROGRESS"
+[ "$RA_BOX" = none ] || fail "the box was not cleared after the reanimation (reads $RA_BOX)"
+[ "$RA_EGG" = empty@0 ] || fail "the egg was not consumed (reads $RA_EGG)"
+[ "$RA_OUT_ITEM" = "$RA_SPIRIT_EGG" ] || fail "the output is $RA_OUT_ITEM, expected $RA_SPIRIT_EGG"
+[ "$RA_OUT_COUNT" = 1 ] || fail "the output holds $RA_OUT_COUNT eggs, expected 1"
+[ "$RA_OUT_ENTITY" = minecraft:zombie ] || fail "the egg names '$RA_OUT_ENTITY', expected minecraft:zombie"
+echo "  500 ticks: $RA_SPENT mB for one egg, out $RA_OUT" >&2
+
+# 4. The egg taken out of the output slot is a real spawn egg: using it spawns the mob.
+open_menu $RA_X $RA_Y $RA_Z 8
+RA_DST=$(ctl screen | jq -r '[.slots[] | select(.slot < 9 and .item == null) | .slot] | .[0] // ""')
+[ -n "$RA_DST" ] || fail "no empty hotbar slot to put the spirit egg in"
+ctl click-slot 303 >/dev/null || fail "the spirit egg did not leave the output slot"
+ctl wait 2 >/dev/null
+ctl click-slot "$RA_DST" >/dev/null || fail "the spirit egg did not land in slot $RA_DST"
+ctl close >/dev/null 2>&1 || true
+ctl wait 6 >/dev/null
+ctl select $((RA_DST + 1)) >/dev/null
+ctl wait 4 >/dev/null
+[ "$(ctl inventory | jq -r '.held.item')" = "$RA_SPIRIT_EGG" ] \
+    || fail "the held item is $(ctl inventory | jq -r '.held.item'), expected the spirit egg"
+RA_MOBS_BEFORE=$(ctl entities 16 minecraft:zombie | jq -r '.entities | length')
+# Aim at the floor cell beside the machine, not under it: the machine stands between
+# the player and the block below itself, so that face is not visible.
+ctl look-at-block $((RA_X - 1)) 100 $RA_Z up >/dev/null 2>&1 || fail "cannot aim at the floor beside $RA_X,100,$RA_Z"
+ctl interact $((RA_X - 1)) 100 $RA_Z up >/dev/null || fail "the spirit egg click failed"
+ctl wait 10 >/dev/null
+RA_MOBS_AFTER=$(ctl entities 16 minecraft:zombie | jq -r '.entities | length')
+[ "$RA_MOBS_AFTER" = $((RA_MOBS_BEFORE + 1)) ] \
+    || fail "the zombie egg spawned nothing: zombie count $RA_MOBS_BEFORE -> $RA_MOBS_AFTER"
+echo "  the egg from the output slot spawned a zombie: zombies $RA_MOBS_BEFORE -> $RA_MOBS_AFTER" >&2
+
+# 5. The same machine with a chicken box: the output follows the box, not a constant.
+ra_box $RA_X $RA_Y $RA_Z minecraft:chicken
+ctl command "execute in minecraft:the_end run item replace block $RA_X $RA_Y $RA_Z container.3 with minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run item replace block $RA_X $RA_Y $RA_Z container.2 with minecraft:egg 1" >/dev/null
+say "evilcraft blood $RA_X $RA_Y $RA_Z 2500"
+ctl wait 6 >/dev/null
+ctl wait 520 >/dev/null
+ra_read $RA_X $RA_Y $RA_Z
+[ "$RA_OUT_ENTITY" = minecraft:chicken ] || fail "a chicken box made '$RA_OUT_ENTITY', expected minecraft:chicken"
+[ "$RA_TANK" = 0 ] || fail "the chicken reanimation left $RA_TANK mB, expected 0"
+
+# 6. Both spirit machines break into themselves in survival with a pickaxe (their loot
+#    tables and the mineable tag the dialect gate found missing for both in this slice).
+ctl command "clear @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:diamond_pickaxe 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 4 >/dev/null
+break_survival $RA_X $RA_Y $RA_Z $RA_ITEM
+RA_FX=$((RA_X + 1))
+ctl command "execute in minecraft:the_end run setblock $RA_FX $RA_Y $RA_Z evilcraft:spirit_furnace" >/dev/null
+ctl wait 4 >/dev/null
+break_survival $RA_FX $RA_Y $RA_Z evilcraft:spirit_furnace
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+
+# ===========================================================================
+# BH (0.2.32): the Vengeance Spirit and the Box of Eternal Closure capture.
+# ===========================================================================
+echo "== BH: a frozen Vengeance Spirit is captured by a Box of Eternal Closure (0.2.32) =="
+BXS_ITEM=evilcraft:box_of_eternal_closure
+BXS_X=$((X0 + 22)); BXS_Y=101; BXS_Z=-16
+
+# bx_read X Y Z: the box readout line, parsed into BXS_SPIRIT and BXS_TARGET.
+bx_read() { # x y z
+    local prev line i
+    prev=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Box of Eternal Closure \[' || true)
+    say "evilcraft box $1 $2 $3"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 'Box of Eternal Closure \[' || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft box reply at $1 $2 $3"
+    BXS_LINE=$line
+    BXS_SPIRIT=$(sed -n 's/.*spirit \([^,]*\), target.*/\1/p' <<<"$line")
+    BXS_TARGET=$(sed -n 's/.*target \([^,]*\), t=.*/\1/p' <<<"$line")
+    # Slice 33: the spirit model the renderer submits, `<id> <count>`.
+    # Slice 34: the lid fraction after it, `lid <fraction>` at the line's end.
+    # Slice 35: the beam to a target spirit, `beam <id> <count>` before the lid.
+    BXS_DRAW=$(sed -n 's/.*draw \([^ ]*\) \([0-9]*\).*/\1/p' <<<"$line")
+    BXS_DRAW_COUNT=$(sed -n 's/.*draw \([^ ]*\) \([0-9]*\).*/\2/p' <<<"$line")
+    BXS_BEAM=$(sed -n 's/.*beam \([^ ]*\) \([0-9]*\).*/\1/p' <<<"$line")
+    BXS_BEAM_COUNT=$(sed -n 's/.*beam \([^ ]*\) \([0-9]*\).*/\2/p' <<<"$line")
+    BXS_LID=$(sed -n 's/.*lid \([0-9.]*\)$/\1/p' <<<"$line")
+    [ -n "$BXS_TARGET" ] || fail "the box readout did not parse: $line"
+    [ -n "$BXS_DRAW_COUNT" ] || fail "the box readout carried no draw: $line"
+    [ -n "$BXS_BEAM_COUNT" ] || fail "the box readout carried no beam: $line"
+    [ -n "$BXS_LID" ] || fail "the box readout carried no lid: $line"
+    echo "  $line" >&2
+}
+
+# sp_read X Y Z RADIUS INNER: the newest spirit line naming INNER, parsed into
+# SPS_INNER, SPS_FROZEN and SPS_REMAINING. The line is matched by its inner id
+# because a box pulls its target while the readout runs (the spirit is not
+# where it spawned), and other spirits may stand in the same radius.
+sp_read() { # x y z radius inner
+    local prev line i
+    prev=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 "Vengeance Spirit id .* inner $5," || true)
+    say "evilcraft spirit $1 $2 $3 $4"
+    line=$prev
+    for i in $(seq 1 60); do
+        ctl wait 4 >/dev/null
+        line=$(ctl messages 30 | jq -r '.chat[]' | grep -m1 "Vengeance Spirit id .* inner $5," || true)
+        [ -n "$line" ] && [ "$line" != "$prev" ] && break
+    done
+    [ -n "$line" ] && [ "$line" != "$prev" ] || fail "no /evilcraft spirit reply naming $5 at $1 $2 $3"
+    SPS_LINE=$line
+    SPS_INNER=$(sed -n 's/.*inner \([^,]*\), frozen.*/\1/p' <<<"$line")
+    SPS_FROZEN=$(sed -n 's/.*frozen \(-\{0,1\}[0-9]*\), remaining.*/\1/p' <<<"$line")
+    SPS_REMAINING=$(sed -n 's/.*remaining \(-\{0,1\}[0-9]*\), t=.*/\1/p' <<<"$line")
+    [ -n "$SPS_REMAINING" ] || fail "the spirit readout did not parse: $line"
+    echo "  $line" >&2
+}
+
+# The site: floor, force-load, a live creative player (the BG pattern). The floor
+# reaches the two machines at z+6 and the box's own re-placement at x+2.
+ctl command "execute in minecraft:the_end run forceload add $((BXS_X - 4)) $((BXS_Z - 4)) $((BXS_X + 16)) $((BXS_Z + 10))" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((BXS_X - 3)) 100 $((BXS_Z - 3)) $((BXS_X + 15)) 108 $((BXS_Z + 9)) minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run fill $((BXS_X - 3)) 100 $((BXS_Z - 3)) $((BXS_X + 15)) 100 $((BXS_Z + 9)) minecraft:stone" >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $((BXS_X - 2)).5 $BXS_Y $((BXS_Z + 1)).5" >/dev/null
+ctl wait 10 >/dev/null
+BXS_HEALTH=$(ctl state | jq -r '.player.health // 0')
+if [ "${BXS_HEALTH%.*}" = 0 ]; then
+    ctl respawn >/dev/null 2>&1 || true
+    ctl wait 10 >/dev/null
+fi
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BXS_X $BXS_Y $BXS_Z $BXS_ITEM" >/dev/null
+ctl wait 6 >/dev/null
+[ "$(block_name $BXS_X $BXS_Y $BXS_Z)" = "$BXS_ITEM" ] \
+    || fail "the box did not place at $BXS_X,$BXS_Y,$BXS_Z (got '$(block_name $BXS_X $BXS_Y $BXS_Z)')"
+bx_read $BXS_X $BXS_Y $BXS_Z
+[ "$BXS_SPIRIT" = none ] || fail "a fresh box reads spirit $BXS_SPIRIT"
+[ "$BXS_TARGET" = none ] || fail "a fresh box reads target $BXS_TARGET"
+
+# 1. The radius: a frozen spirit twelve blocks away is not even a target.
+say "evilcraft spirit spawn minecraft:chicken $((BXS_X + 12)) $BXS_Y $BXS_Z 1200"
+ctl wait 30 >/dev/null
+bx_read $BXS_X $BXS_Y $BXS_Z
+[ "$BXS_TARGET" = none ] || fail "a spirit twelve blocks away is a target ($BXS_TARGET)"
+[ "$BXS_SPIRIT" = none ] || fail "a spirit twelve blocks away was captured ($BXS_SPIRIT)"
+
+# 2. The frost: an unfrozen spirit six blocks away is in reach but never taken.
+say "evilcraft spirit spawn minecraft:cow $((BXS_X + 6)) $BXS_Y $BXS_Z 0"
+ctl wait 30 >/dev/null
+bx_read $BXS_X $BXS_Y $BXS_Z
+[ "$BXS_TARGET" = none ] || fail "an unfrozen spirit is a target ($BXS_TARGET)"
+[ "$BXS_SPIRIT" = none ] || fail "an unfrozen spirit was captured ($BXS_SPIRIT)"
+
+# 3. A frozen spirit nine blocks away is read, then pulled in and captured:
+#    capture can only happen after the pull carried it to the box.
+say "evilcraft spirit spawn minecraft:zombie $((BXS_X + 9)) $BXS_Y $BXS_Z 1200"
+ctl wait 2 >/dev/null
+sp_read $BXS_X $BXS_Y $BXS_Z 10 minecraft:zombie
+[ "$SPS_INNER" = minecraft:zombie ] || fail "the spawned spirit reads inner $SPS_INNER"
+[ "$SPS_FROZEN" -gt 0 ] || fail "the spawned spirit reads frozen $SPS_FROZEN"
+bx_read $BXS_X $BXS_Y $BXS_Z
+[ "$BXS_TARGET" != none ] || fail "the frozen zombie at nine blocks is not a target"
+for BXS_ATTEMPT in $(seq 1 12); do
+    [ "$BXS_SPIRIT" != none ] && break
+    ctl wait 20 >/dev/null
+    bx_read $BXS_X $BXS_Y $BXS_Z
+done
+BXS_EXPECT=minecraft:zombie
+if [ "$SELFTEST" = spirit ]; then
+    echo "  (selftest: must fail) asserting the captured spirit is not the zombie's"
+    BXS_EXPECT=minecraft:chicken
+fi
+[ "$BXS_SPIRIT" = "$BXS_EXPECT" ] \
+    || fail "the box captured '$BXS_SPIRIT', expected $BXS_EXPECT"
+[ "$BXS_TARGET" = none ] || fail "a filled box still has a target ($BXS_TARGET)"
+
+# One frame of the scene, inside this same leg.
+ctl look-at-block $BXS_X $BXS_Y $BXS_Z >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BXS_SHOT="${SHOT_DIR:-$SCRATCH}/eternal-box.png"
+mkdir -p "$(dirname "$BXS_SHOT")"
+ctl screenshot "$BXS_SHOT" >/dev/null || fail "the box screenshot failed"
+echo "  shot: $BXS_SHOT (the Box of Eternal Closure at $BXS_X,$BXS_Y,$BXS_Z)" >&2
+
+# 4. The box item carries the captured spirit: a survival break and a pickup.
+#    The leftover spirits (the far frozen one and the unfrozen one) would stand
+#    in the break's way, so they are removed now that their differentials ran.
+ctl command "execute in minecraft:the_end run kill @e[type=evilcraft:vengeance_spirit]" >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+ctl command "clear @s" >/dev/null
+ctl command "item replace entity @s hotbar.0 with minecraft:diamond_pickaxe 1" >/dev/null
+ctl wait 4 >/dev/null
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+ctl command "gamemode survival @s" >/dev/null
+ctl wait 4 >/dev/null
+break_survival $BXS_X $BXS_Y $BXS_Z $BXS_ITEM
+pick_hold $BXS_X $BXS_Y $BXS_Z $BXS_ITEM
+grep -qE 'spirit: ?"minecraft:zombie"' <<<"$HELD_COMPONENTS" \
+    || fail "the box item does not carry the captured spirit: $HELD_COMPONENTS"
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+
+# 5. Both spirit machines read the captured box: the furnace names its spirit,
+#    the reanimator makes the spirit's egg for exactly 2,500 mB.
+BXS_FX=$((BXS_X + 4)); BXS_FZ=$((BXS_Z + 6))
+ctl command "execute in minecraft:the_end run setblock $BXS_FX $BXS_Y $BXS_FZ evilcraft:spirit_furnace" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "execute in minecraft:the_end run item replace block $BXS_FX $BXS_Y $BXS_FZ container.1 from entity @s weapon.mainhand" >/dev/null
+ctl wait 6 >/dev/null
+sf_read $BXS_FX $BXS_Y $BXS_FZ
+[ "$SF_SPIRIT" = minecraft:zombie ] || fail "the furnace reads the captured box as $SF_SPIRIT"
+
+# 6. The item puts its spirit back: place the held box, read it, break it again.
+BXS_PX=$((BXS_X + 2)); BXS_PZ=$((BXS_Z + 6))
+ctl command "execute in minecraft:the_end run tp @s $((BXS_PX - 2)).5 $BXS_Y $((BXS_PZ + 1)).5" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at-block $BXS_PX $((BXS_Y - 1)) $BXS_PZ up >/dev/null 2>&1 || fail "cannot aim at the floor under $BXS_PX,$BXS_Y,$BXS_PZ"
+ctl wait 4 >/dev/null
+ctl interact $BXS_PX $((BXS_Y - 1)) $BXS_PZ up >/dev/null || fail "the captured box did not place back"
+ctl wait 8 >/dev/null
+[ "$(block_name $BXS_PX $BXS_Y $BXS_PZ)" = "$BXS_ITEM" ] \
+    || fail "the captured box placed as '$(block_name $BXS_PX $BXS_Y $BXS_PZ)'"
+bx_read $BXS_PX $BXS_Y $BXS_PZ
+[ "$BXS_SPIRIT" = minecraft:zombie ] || fail "a placed-back box reads spirit $BXS_SPIRIT"
+ctl command "gamemode survival @s" >/dev/null
+# The pickup above left the box in hand: the pickaxe is back in slot 1.
+ctl select 1 >/dev/null
+ctl wait 4 >/dev/null
+break_survival $BXS_PX $BXS_Y $BXS_PZ $BXS_ITEM
+pick_hold $BXS_PX $BXS_Y $BXS_PZ $BXS_ITEM
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+
+BXS_RX=$((BXS_X + 8)); BXS_RZ=$((BXS_Z + 6))
+ctl command "execute in minecraft:the_end run setblock $BXS_RX $BXS_Y $BXS_RZ evilcraft:spirit_reanimator" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "execute in minecraft:the_end run item replace block $BXS_RX $BXS_Y $BXS_RZ container.1 from entity @s weapon.mainhand" >/dev/null
+ctl command "execute in minecraft:the_end run item replace block $BXS_RX $BXS_Y $BXS_RZ container.2 with minecraft:egg 1" >/dev/null
+say "evilcraft blood $BXS_RX $BXS_Y $BXS_RZ 2500"
+ctl wait 6 >/dev/null
+ctl wait 520 >/dev/null
+ra_read $BXS_RX $BXS_Y $BXS_RZ
+[ "$RA_TANK" = 0 ] || fail "the reanimation of the captured spirit left $RA_TANK mB, expected 0"
+[ "$RA_OUT_ENTITY" = minecraft:zombie ] \
+    || fail "the reanimator made '$RA_OUT_ENTITY' from the captured box, expected minecraft:zombie"
+
+# ===========================================================================
+# BI (0.2.33): the box's chest shape, facing and BER spirit display.
+# ===========================================================================
+echo "== BI: the Box of Eternal Closure's chest shape, facing and drawn spirit (0.2.33) =="
+# The captured box is still in hand from BH: place it on the floor beside an
+# empty one. Its BER draws the contained zombie's model above it, and its
+# readout counts that model.
+BI_X=$((BXS_X + 2)); BI_Z=$((BXS_Z + 2))
+read -r BI_PX BI_PZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x - 0.5, z + 1.5 }')"
+ctl command "execute in minecraft:the_end run tp @s $BI_PX 101 $BI_PZ" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=!player,distance=..8]" >/dev/null 2>&1 || true
+ctl command "gamemode creative @s" >/dev/null
+ctl wait 4 >/dev/null
+ctl interact $BI_X 100 $BI_Z up >/dev/null 2>&1 || true
+ctl wait 8 >/dev/null
+[ "$(block_name $BI_X 101 $BI_Z)" = "$BXS_ITEM" ] \
+    || fail "the captured box did not place for the display (got '$(block_name $BI_X 101 $BI_Z)')"
+ctl command "execute in minecraft:the_end run setblock $((BI_X + 2)) 101 $BI_Z $BXS_ITEM" >/dev/null
+ctl wait 6 >/dev/null
+[ "$(block_name $((BI_X + 2)) 101 $BI_Z)" = "$BXS_ITEM" ] || fail "the empty box did not place"
+bx_read $BI_X 101 $BI_Z
+[ "$BXS_SPIRIT" = minecraft:zombie ] \
+    || fail "the display box holds '$BXS_SPIRIT', expected the captured zombie"
+[ "$BXS_DRAW" = zombie ] || fail "the filled box draws '$BXS_DRAW', expected zombie"
+BI_DRAW_EXPECT=1
+if [ "$SELFTEST" = boxdisplay ]; then
+    echo "  (selftest: must fail) asserting the filled box draws no spirit"
+    BI_DRAW_EXPECT=0
+fi
+[ "$BXS_DRAW_COUNT" = "$BI_DRAW_EXPECT" ] \
+    || fail "the filled box draws $BXS_DRAW_COUNT spirit model(s), expected $BI_DRAW_EXPECT"
+bx_read $((BI_X + 2)) 101 $BI_Z
+[ "$BXS_SPIRIT" = none ] || fail "the empty box reads spirit $BXS_SPIRIT"
+[ "$BXS_DRAW" = none ] || fail "the empty box draws '$BXS_DRAW', expected none"
+[ "$BXS_DRAW_COUNT" = 0 ] || fail "the empty box draws $BXS_DRAW_COUNT model(s), expected 0"
+
+# One frame of the pair, inside this same leg: the filled box with the zombie
+# model above it, the empty one without.
+ctl command "clear @s" >/dev/null
+ctl wait 4 >/dev/null
+read -r BI_PX BI_PZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 1.5, z + 2.5 }')"
+ctl command "execute in minecraft:the_end run tp @s $BI_PX 101 $BI_PZ" >/dev/null
+ctl wait 6 >/dev/null
+read -r BI_CX BI_CZ <<<"$(awk -v x=$((BI_X + 1)) -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 0.5, z + 0.5 }')"
+ctl look-at "$BI_CX" 101.5 "$BI_CZ" >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BI_SHOT="${SHOT_DIR:-$SCRATCH}/eternal-box-pair.png"
+mkdir -p "$(dirname "$BI_SHOT")"
+ctl screenshot "$BI_SHOT" >/dev/null || fail "the box pair screenshot failed"
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+echo "  shot: $BI_SHOT (the filled box at $BI_X and the empty one at $((BI_X + 2)), z=$BI_Z)" >&2
+
+# The facing follows the placer's look: from the west it faces east, from the
+# south it faces north (BlockBoxOfEternalClosure.getStateForPlacement).
+place_box_facing() { # x z dx dz: stand dx/dz blocks off the cell, look at it, place
+    local px pz
+    read -r px pz <<<"$(awk -v x="$1" -v z="$2" -v dx="$3" -v dz="$4" \
+        'BEGIN { printf "%.1f %.1f", x + 0.5 + dx, z + 0.5 + dz }')"
+    ctl command "execute in minecraft:the_end run tp @s $px 101 $pz" >/dev/null
+    ctl wait 6 >/dev/null
+    ctl command "item replace entity @s hotbar.0 with $BXS_ITEM 1" >/dev/null
+    ctl wait 4 >/dev/null
+    ctl select 1 >/dev/null
+    ctl wait 2 >/dev/null
+    # Aim, then let the player's yaw reach the server's entity before the click:
+    # `interact` aims and clicks in one tick, and the placement context reads the
+    # server-side yaw, which is the previous tick's.
+    ctl look-at-block "$1" 100 "$2" up >/dev/null 2>&1 || true
+    ctl wait 2 >/dev/null
+    ctl interact "$1" 100 "$2" up >/dev/null 2>&1 || true
+    ctl wait 8 >/dev/null
+    block_prop "$1" 101 "$2" facing
+}
+BI_FX=$((BXS_X + 8)); BI_FZ=$((BXS_Z + 2))
+BI_FACE_W=$(place_box_facing $BI_FX $BI_FZ -1 0)
+BI_FACE_S=$(place_box_facing $((BI_FX + 2)) $((BI_FZ + 2)) 0 1)
+[ -n "$BI_FACE_W" ] || fail "a box placed from the west has no facing state"
+[ -n "$BI_FACE_S" ] || fail "a box placed from the south has no facing state"
+# The facing follows the placer's look, so two placements from different sides
+# differ (the exact yaw convention is Direction.fromYRot's, unit-tested).
+[ "$BI_FACE_W" != "$BI_FACE_S" ] \
+    || fail "the facing does not follow the placer: both placements read '$BI_FACE_W'"
+echo "  facing: from the west $BI_FACE_W, from the south $BI_FACE_S" >&2
+
+# The chest shape's collision: an item dropped from above rests on the box's 0.43
+# top, not on a full cube's 1.0 (BlockBoxOfEternalClosure's SHAPE_EW/SHAPE_NS).
+ctl command "execute in minecraft:the_end run kill @e[type=minecraft:item]" >/dev/null 2>&1 || true
+read -r BI_PX BI_PZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 1.5, z + 2.5 }')"
+ctl command "execute in minecraft:the_end run tp @s $BI_PX 101 $BI_PZ" >/dev/null
+ctl wait 6 >/dev/null
+read -r BI_MX BI_MZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 0.5, z + 0.5 }')"
+ctl command "execute in minecraft:the_end run summon minecraft:item $BI_MX 104 $BI_MZ {Item:{id:\"minecraft:stone\",count:1}}" >/dev/null
+ctl wait 60 >/dev/null
+BI_REST=$(ctl entities 8 | jq -r '[.entities[] | select(.type == "minecraft:item") | .pos[1]] | min // empty')
+[ -n "$BI_REST" ] || fail "the probe item is not beside the box"
+awk -v y="$BI_REST" 'BEGIN { exit !(y > 101.3 && y < 101.9) }' \
+    || fail "an item rests at y=$BI_REST on the box, expected its 0.43 top (a full cube rests at 102.0)"
+echo "  the dropped item rests at y=$BI_REST on the box" >&2
+
+# ===========================================================================
+# BJ (0.2.34): the box's lid animation and inner end-portal face.
+# ===========================================================================
+echo "== BJ: the Box of Eternal Closure's lid opens and draws its end-portal face (0.2.34) =="
+# The BI box at BI_X still holds the captured zombie; a filled box is closed.
+bx_read $BI_X 101 $BI_Z
+[ "$BXS_SPIRIT" = minecraft:zombie ] \
+    || fail "the lid box holds '$BXS_SPIRIT', expected the captured zombie"
+[ "$BXS_LID" = 0 ] || fail "a closed box reads lid $BXS_LID, expected 0"
+
+# The closed frame, from the same fixed viewpoint the open one will use.
+read -r BJ_PX BJ_PZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 0.5, z + 2.5 }')"
+read -r BJ_CX BJ_CZ <<<"$(awk -v x=$BI_X -v z=$BI_Z 'BEGIN { printf "%.1f %.1f", x + 0.5, z + 0.5 }')"
+ctl command "execute in minecraft:the_end run tp @s $BJ_PX 101 $BJ_PZ" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=minecraft:item]" >/dev/null 2>&1 || true
+ctl look-at "$BJ_CX" 101.5 "$BJ_CZ" >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BJ_CLOSED_SHOT="${SHOT_DIR:-$SCRATCH}/box-lid-closed.png"
+mkdir -p "$(dirname "$BJ_CLOSED_SHOT")"
+ctl screenshot "$BJ_CLOSED_SHOT" >/dev/null || fail "the closed box screenshot failed"
+echo "  shot: $BJ_CLOSED_SHOT (the closed box at $BI_X,101,$BI_Z)" >&2
+
+# An empty-hand click opens it: the lid eases open over six ticks (65 degrees at
+# 11.5 a tick), and a finished opening lets the spirit out. `ctl interact`
+# re-aims at the cell's centre, above the 0.43-high box, so the click is aimed
+# at a point inside its shape and sent as the mouse's own right-click.
+ctl command "clear @s" >/dev/null
+ctl wait 4 >/dev/null
+BJ_STATE=$(ctl block $BI_X 101 $BI_Z | jq -r '.state // ""')
+stand_click $BI_X 101 $BI_Z 0.2 "$BJ_STATE"
+ctl wait 20 >/dev/null
+bx_read $BI_X 101 $BI_Z
+BJ_LID_EXPECT=1
+if [ "$SELFTEST" = boxlid ]; then
+    echo "  (selftest: must fail) asserting the opened box's lid is still closed"
+    BJ_LID_EXPECT=0
+fi
+awk -v a="$BXS_LID" -v b="$BJ_LID_EXPECT" 'BEGIN { exit !(a == b) }' \
+    || fail "the opened box reads lid $BXS_LID, expected $BJ_LID_EXPECT"
+[ "$BXS_SPIRIT" = none ] || fail "the opened box still holds '$BXS_SPIRIT'"
+
+# The open frame, from the same viewpoint: the lid swung up, the portal face in.
+ctl command "execute in minecraft:the_end run kill @e[type=evilcraft:vengeance_spirit]" >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+ctl command "execute in minecraft:the_end run tp @s $BJ_PX 101 $BJ_PZ" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at "$BJ_CX" 101.5 "$BJ_CZ" >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BJ_OPEN_SHOT="${SHOT_DIR:-$SCRATCH}/box-lid-open.png"
+mkdir -p "$(dirname "$BJ_OPEN_SHOT")"
+ctl screenshot "$BJ_OPEN_SHOT" >/dev/null || fail "the open box screenshot failed"
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+echo "  shot: $BJ_OPEN_SHOT (the open box at $BI_X,101,$BI_Z)" >&2
+
+# ===========================================================================
+# BK (0.2.35): the Box of Eternal Closure's beam to the spirit it is pulling.
+# ===========================================================================
+echo "== BK: the Box of Eternal Closure draws a beam to the spirit it pulls (0.2.35) =="
+BK_X=$((BXS_X + 4)); BK_Z=$((BXS_Z - 1))
+# A clean site: the BI/BJ boxes are open and empty and would share this target
+# (two pullers capture it twice as fast, into a box nobody reads), so they go.
+ctl command "execute in minecraft:the_end run setblock $((BXS_X + 2)) 101 $((BXS_Z + 2)) minecraft:air" >/dev/null
+ctl command "execute in minecraft:the_end run setblock $((BXS_X + 4)) 101 $((BXS_Z + 2)) minecraft:air" >/dev/null
+ctl wait 4 >/dev/null
+ctl command "execute in minecraft:the_end run kill @e[type=evilcraft:vengeance_spirit]" >/dev/null 2>&1 || true
+ctl command "execute in minecraft:the_end run setblock $BK_X 101 $BK_Z minecraft:air" >/dev/null
+ctl wait 6 >/dev/null
+ctl command "execute in minecraft:the_end run setblock $BK_X 101 $BK_Z $BXS_ITEM" >/dev/null
+ctl wait 6 >/dev/null
+bx_read $BK_X 101 $BK_Z
+[ "$BXS_SPIRIT" = none ] || fail "the beam box is not empty ($BXS_SPIRIT)"
+[ "$BXS_BEAM" = none ] || fail "an idle box names a beam ($BXS_BEAM)"
+[ "$BXS_BEAM_COUNT" = 0 ] || fail "an idle box draws $BXS_BEAM_COUNT beam(s), expected 0"
+
+# The camera watches the beam side-on, from the middle of its run.
+read -r BK_PX BK_PZ <<<"$(awk -v x=$BK_X -v z=$BK_Z 'BEGIN { printf "%.1f %.1f", x + 4.5, z + 5.5 }')"
+read -r BK_CX BK_CZ <<<"$(awk -v x=$BK_X -v z=$BK_Z 'BEGIN { printf "%.1f %.1f", x + 4.5, z + 0.5 }')"
+ctl command "execute in minecraft:the_end run tp @s $BK_PX 101 $BK_PZ" >/dev/null
+ctl wait 6 >/dev/null
+ctl look-at "$BK_CX" 101.8 "$BK_CZ" >/dev/null 2>&1 || true
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+
+# A frozen zombie nine blocks away: the box targets it, and the beam names it.
+say "evilcraft spirit spawn minecraft:zombie $((BK_X + 9)) 101 $BK_Z 1200"
+ctl wait 1 >/dev/null
+bx_read $BK_X 101 $BK_Z
+[ "$BXS_TARGET" != none ] || fail "the beam box does not target the frozen zombie"
+BK_BEAM_EXPECT=1
+if [ "$SELFTEST" = boxbeam ]; then
+    echo "  (selftest: must fail) asserting the pulling box draws no beam"
+    BK_BEAM_EXPECT=0
+fi
+[ "$BXS_BEAM_COUNT" = "$BK_BEAM_EXPECT" ] \
+    || fail "the pulling box draws beam count $BXS_BEAM_COUNT, expected $BK_BEAM_EXPECT"
+[ "$BXS_BEAM" = minecraft:zombie ] || fail "the beam names '$BXS_BEAM', expected minecraft:zombie"
+
+# The frame while the pull runs: the beam from the box to the spirit.
+BK_SHOT="${SHOT_DIR:-$SCRATCH}/box-beam.png"
+mkdir -p "$(dirname "$BK_SHOT")"
+ctl screenshot "$BK_SHOT" >/dev/null || fail "the beam screenshot failed"
+echo "  shot: $BK_SHOT (the beam from the box at $BK_X,101,$BK_Z to its target)" >&2
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+
+# The pull ends with the target gone (captured, or otherwise removed): the beam
+# clears with it. The box's saved data and the spirits near it are printed for the
+# record - what happened to the target is read from them.
+ctl command "data get block $BK_X 101 $BK_Z" >/dev/null
+say "evilcraft spirit $BK_X 101 $BK_Z 10"
+ctl wait 8 >/dev/null
+ctl messages 25 | jq -r '.chat[]' 2>/dev/null | grep -E 'near id|Vengeance Spirit|has the following block data' | tail -8 >&2 || true
+for BK_ATTEMPT in $(seq 1 20); do
+    [ "$BXS_TARGET" = none ] && break
+    ctl wait 10 >/dev/null
+    bx_read $BK_X 101 $BK_Z
+done
+[ "$BXS_TARGET" = none ] || fail "the box still targets a spirit after 200 ticks ($BXS_TARGET)"
+[ "$BXS_BEAM" = none ] || fail "a box with no target still names a beam ($BXS_BEAM)"
+[ "$BXS_BEAM_COUNT" = 0 ] || fail "a box with no target draws $BXS_BEAM_COUNT beam(s), expected 0"
+echo "  after the target left: spirit $BXS_SPIRIT, beam $BXS_BEAM $BXS_BEAM_COUNT" >&2
+
+# The control frame: the same box and the same view, no beam.
+ctl look-at "$BK_CX" 101.8 "$BK_CZ" >/dev/null 2>&1 || true
+ctl key f1 tap >/dev/null 2>&1 || true
+ctl wait 4 >/dev/null
+BK_GONE_SHOT="${SHOT_DIR:-$SCRATCH}/box-beam-gone.png"
+mkdir -p "$(dirname "$BK_GONE_SHOT")"
+ctl screenshot "$BK_GONE_SHOT" >/dev/null || fail "the no-beam screenshot failed"
+ctl key f1 tap >/dev/null 2>&1 || true
+echo "  shot: $BK_GONE_SHOT (the same box after the capture, no beam)" >&2
+
+echo "PASS: an empty chest reads 0/10,000 mB, an empty tank repairs nothing, 1,000 mB repairs one damage point every two ticks for exactly 5 mB a point, a chipped anvil becomes an anvil for 125 mB, a stack of two chipped anvils becomes two anvils for 250 mB with its custom name kept (125 mB leaves the stack alone) and the same stack in the Colossal Blood Chest does too, a damaged enchanted pickaxe keeps its enchantment through the repair, a legacy stack of two Blood Extractors is split into two single extractors (the first keeping the whole 4,000 mB, the second 0) and a crouching click on a 3,500 mB stain fills only the first (held 5,000, the other still 0), a player kill fills the carried Blood Extractor with a 20 HP zombie's 100..799 mB, a bow kill fills it too while a skeleton's arrow leaves it empty, the extractor in a container slot empties into the tank, the Blood Infuser reads all 26 of its carried recipe files (the Blook's, the two undead-tree ones and the fermented-spider-eye one included) and refuses an unknown id, holds a tier-3 recipe at tier 0 and infuses it once a Promise of Tenacity III tiers the machine, crafts every carried recipe for its own blood cost, empties a filled extractor into its tank, breaks back into itself, a chest holding 6,500 mB is broken into an item that carries that tank (and none of its stacks) and places back with 6,500 mB while an empty chest carries nothing and a 20,000 mB payload is clamped to 10,000, a crouching click with a 4,000 mB extractor draws exactly the 1,000 mB it had room for out of a 3,500 mB blood stain (standing moves nothing, stone moves nothing), a drained stain removes its block, a stone placed onto a stain lands above it (minecraft:replaceable is inert at this pin), a 20 HP zombie that dies of a fall leaves a blood stain holding 20 x 20 = 400 mB which a second fall on the same cell tops up to 800 mB with no second block, the same zombie killed with a sword leaves the cell empty, a hollow 3x3x3 shell of reinforced undead planks around one colossal blood chest reads formed=true with 45 repair slots and repairs a damage-250 pickaxe one point every two ticks for 5 mB (1,000 mB = 200 points until the tank is empty) while a single shell block out reads formed=false and repairs nothing over the same ticks, the open machine still empties a 1,000 mB extractor from its 50-slot menu into its tank and repairs again once the plank is back, a plain Blood Chest repairs the same pickaxe at the same rate, the controller breaks into an item carrying its 4,000 mB with an axe, a dark tank reads 0/16000 mB and a crouching click with a full extractor pours exactly the 2,000 mB room a 14,000 mB tank had (the extractor keeping 3,000, the saved fluids 16,000) while a standing click and a crouching click on stone pour nothing and the same crouching click on a fresh tank pours its 5,000, and a tank broken with 12,000 mB drops itself carrying that blood and places back at 12,000/16000 mB, a fresh purifier reads 0/3000 mB and a standing click puts one cursed diamond pickaxe in its purge slot (the block entity's own saved Items[0] carrying minecraft:vanishing_curse), 140 ticks strip that curse for exactly one bucket (the saved item carries no minecraft:enchantments any more and the tank fell 3000 -> 2000) while the same cursed pickaxe in a working blood chest for the same ticks still carries it and spends nothing, the empty hand takes the purified pickaxe back out, a standing click puts a filled extractor in the purge slot instead of pouring and the same click crouching pours exactly the 1,000 mB room the tank had (the extractor keeping 4,000, the saved fluids 3000), the Blook is crafted from a book through the Blood Infuser for 500 mB in 500 ticks, and a cursed Vengeance Pickaxe keeps its curse and its Purifier tank of blood after 140 ticks while the same curse on a vanilla pickaxe is stripped for one bucket, a comparator beside a full Purifier is powered and reads 15 on the wire in front of it, a tank of 2,000/3,000 mB re-reads as 10 without a nudge (upstream's ceil(15 x amount/capacity), the artefact's answer where the brief guessed 9) and 1,800/3,000 mB reads 9, while a comparator facing vanilla stone reads 0, and the Blood Chest's non-bulk repair adds minecraft:vanishing_curse@1 at forced roll 0 while the same tool, chest, tank and ticks at roll 9,999 stay clean and both repair and spend blood, an undead log given once reads back as exactly one in the parsed inventory, placed on a floor's up face reads evilcraft:undead_log with axis y and against an east face reads axis x while evilcraft:no_such_wood is refused, and all seven jar recipes (planks x4 from the undead-logs tag, wood x3 from four logs, stripped wood x3 from four stripped logs, stairs x4 from six planks, slab x6 from three planks, fence x3 and gate x1 from planks and sticks) craft their declared output and count with the ingredients consumed and an undead log drops itself when broken, and the two undead-tree infusions turn a dead bush into one Undead Sapling for 800 mB in 200 ticks with no promise while Undead Planks stay untouched at tier 0 and make one Reinforced Undead Plank for 1,000 mB in 250 ticks once a tier-3 Promise is inserted, and a Spider Eye stays untouched for 560 ticks at tier 0 but becomes one Fermented Spider Eye for exactly 1,500 mB in 500 ticks at tier 2, and a Ghast Tear stays untouched for 560 ticks at tier 0 but becomes one Corrupted Tear for exactly 10,000 mB in 500 ticks at tier 3, a mossy cobblestone becomes one Bloody Cobblestone for 500 mB in 250 ticks at tier 0 and places back as that block while plain cobblestone stays untouched, and an iron block becomes one Iron Promise Acceptor for exactly 10,000 mB in 500 ticks at tier 0, and the dark-ore feature generates dark ore into stone and deepslate dark ore into deepslate, the generated ore drops 4 to 5 Dark Gems and no crushed gems under a plain pickaxe, Fortune adds Crushed Dark Gems, silk touch drops the ore block itself, and the same break on stone drops cobblestone and no gems, and a Dark Gem becomes one Dark Power Gem for exactly 250 mB in 200 ticks at tier 0 while a stick in the same machine and window is untouched, and the bowl chain crafts an empty Bowl of Promises from three Dark Power Gems and dusts it with two Crushed Dark Gems, the dusted bowl becoming a tier-3 Bowl of Promises for exactly 5,000 mB in 1,000 ticks at tier 3 (the readout at 26/26) and a tier-0 one in a promise-less machine, nine Dark Gems pack into a Dark Block that is placed, mined in survival and unpacked back into nine Dark Gems (nine Dark Power Gems pack into their block too), the infuser reads 26/26 after a Dark Block becomes a Dark Power Gem Block for exactly 2,250 mB in 1,800 ticks at tier 0, which places and reads back, and the dark brick set: 4 stone bricks around a Dark Block craft 4 Dark Bricks, the brick places, mines back into itself and crafts 4 stairs, and a Dark Brick becomes a Dark Blood Brick for exactly 1,000 mB in 250 ticks at tier 2 (the infuser at 26/26), which places, drops itself and crafts 4 stairs, and the Entangled Chalice: the new crafting serializer crafts a pair with no id, the first placement mints one and stamps the held twin, the copy serializer gives two more chalices that id, two placed chalices of the id read one shared tank of 2,500 mB while a fresh chalice of its own id reads 0, the empty-hand click shows the tank's name, a chalice broken in survival drops an item carrying the id and places back at the shared 2,500 mB, and an extractor click takes exactly those 2,500 mB out of the tank while the twin reads 0, and the chalice's autofill: an unactivated chalice moves nothing, a crouching right-click activates it, and it then fills a carried extractor 100 mB a tick until its 4,000 mB shared tank is empty (an extractor the player does not hold is filled too), while a chalice of another id fills nothing even though the first id's tank holds 1,000 mB, and the chalice item is a fluid container: its 1,000 mB moved into a clicked chalice block's tank (the item's id then 0), the reverse click filled it back, and a third id took the block's blood into its own tank while the first kept its 1,000, and the chalice's BER draws its tank in the bowl: the 2,000 mB frame shows a fluid surface over the 0 mB frame's none and the full tank's surface sits above the half one's from the same fixed view, and the Environmental Accumulator: a fresh one reads idle in clear weather with a comparator reading 15 while a cooling one reads 0, a dropped Weather Container is captured as CLEAR and brings rain, one in rain is captured as RAIN and clears the sky, one in a thunderstorm is captured as LIGHTNING and leaves rain, a dropped stick is never taken, both new items are given and read back, and the accumulator's loot table gives its core, and the Sanguinary Environmental Accumulator: a seven-tank ring runs nothing while the eighth tank starts it, a Weather Container inserted through its six-slot menu accumulates in rain into a RAIN container over 100 ticks for exactly 60,000 mB out of its virtual tank (1,200 x 50, the input consumed), the same container in clear weather makes a CLEAR one, and the machine breaks into itself with a pickaxe, and the Spirit Furnace: its 3x3x3 hollow cube of Dark Blood Bricks forms around one controller reading size 2x2x2 and inner 1x1x1, its ten-slot menu opens, a chicken box cooks in 40 ticks for exactly 1,000 mB into a drop slot, a zombie box in the same cube reads fits=false and spends nothing, the same zombie cooks in a 4x4x4 cube, and one brick out unforms the cube and stops the blood, and the Spirit Reanimator: its eight-slot menu opens, a zombie box with blood but no egg spends nothing over 70 ticks, one egg and 500 ticks make a zombie spawn egg for exactly 2,500 mB and clear the box and the egg, the egg taken out of the output slot spawns a zombie when used, a chicken box makes a chicken egg, and both spirit machines break into themselves in survival with a pickaxe, and the Vengeance Spirit and the Box of Eternal Closure: a frozen spirit six blocks away is pulled in and captured while a frozen one twelve blocks away is not even a target and an unfrozen one six blocks away is never taken, the box item carries the captured spirit and a placed-back box holds it again, and the Spirit Furnace names it and the Spirit Reanimator turns it into the zombie's egg for exactly 2,500 mB, and the Box of Eternal Closure's chest shape faces its placer (east from the west, north from the south) and its BER draws the captured spirit: a filled box reads draw zombie 1 with a zombie model over it while an empty one reads draw none 0, and the Box of Eternal Closure's lid reads 0 on a closed box and 1 after an empty-hand click opens it and releases its spirit, with the closed and open frames read-open, and the Box of Eternal Closure's beam names the spirit it pulls: a frozen zombie nine blocks away reads beam minecraft:zombie 1 with the beam drawn in the frame, an idle box and the same box after the capture read beam none 0, with the beam and no-beam frames read-open"

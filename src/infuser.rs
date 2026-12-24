@@ -20,7 +20,7 @@ use mod_api::{
 
 use crate::runtime::{
     BLOOD, INFUSER_INPUT_SLOT, INFUSER_OUTPUT_SLOT, INFUSER_SLOTS, INFUSER_TANK, Infusion,
-    infuse_tick, infusion_for,
+    infuse_tick, infusion_for_where,
 };
 
 /// The block entity type: a bare name, so the mod's namespace qualifies it.
@@ -34,6 +34,10 @@ const MENU: &str = "evilcraft:blood_infuser_menu";
 /// The block entity's saved infusion progress, in ticks.
 const PROGRESS: &str = "progress";
 
+/// The number of recipe files this package carries, for the readout's denominator: the
+/// entries of the carried table, which only the test build embeds (see `CARRIED`).
+pub const CARRIED_COUNT: usize = 26;
+
 /// The recipe files this package carries, by the id their path gives them
 /// (`data/evilcraft/recipe/blood_infuser/<name>.json` reads as
 /// `evilcraft:blood_infuser/<name>`), with the file's own bytes.
@@ -43,6 +47,13 @@ const PROGRESS: &str = "progress";
 /// `base/blook.json`, the two undead-tree `base/` files (0.2.15) and (since 0.2.16) the
 /// `convenience/minecraft_fermented_spider_eye.json` infusion; the rest of the jar's 40
 /// need items this slice does not carry (see the gap list in `notes.md`).
+///
+/// Test-only since the c666da0 re-cut: the native compile stage copies the port's
+/// sources without `data/` (cargo-horizon-mod `copy_mod_source`), so these
+/// `include_str!`s can only be expanded by the test build, which runs in the port tree.
+/// The game loads the same files as pack recipes at run time; nothing in the mod reads
+/// their bytes from Rust.
+#[cfg(test)]
 pub const CARRIED: &[(&str, &str)] = &[
     // The `base/` recipes keep the jar's own path; the nine `convenience/` files below were
     // flattened into `recipe/blood_infuser/` when they were carried.
@@ -98,6 +109,79 @@ pub const CARRIED: &[(&str, &str)] = &[
         "evilcraft:blood_infuser/minecraft_zombie_head",
         include_str!("../data/evilcraft/recipe/blood_infuser/minecraft_zombie_head.json"),
     ),
+    // The two waxed-coal files and the potash file (0.2.17). The first names a **tag** as
+    // its input (`minecraft:coals`), which is why the decoder keeps `input_tag`.
+    (
+        "evilcraft:blood_infuser/evilcraft_blood_waxed_coal",
+        include_str!("../data/evilcraft/recipe/blood_infuser/evilcraft_blood_waxed_coal.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/evilcraft_blood_waxed_coal_block",
+        include_str!(
+            "../data/evilcraft/recipe/blood_infuser/evilcraft_blood_waxed_coal_block.json"
+        ),
+    ),
+    (
+        "evilcraft:blood_infuser/evilcraft_blood_potash",
+        include_str!("../data/evilcraft/recipe/blood_infuser/evilcraft_blood_potash.json"),
+    ),
+    // The three files carried in 0.2.18, each byte for byte from the jar at its jar path.
+    // The first two name a vanilla input and an output this package registers by template
+    // (the slice-17 pattern); the iron acceptor is the one `core/` file whose 10,000 mB
+    // cost fits the tank (gold asks 40,000 mB, diamond 160,000 mB).
+    (
+        "evilcraft:blood_infuser/base/bloody_cobblestone",
+        include_str!("../data/evilcraft/recipe/blood_infuser/base/bloody_cobblestone.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/base/corrupted_tear",
+        include_str!("../data/evilcraft/recipe/blood_infuser/base/corrupted_tear.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/core/promise_acceptor_iron",
+        include_str!("../data/evilcraft/recipe/blood_infuser/core/promise_acceptor_iron.json"),
+    ),
+    // 0.2.20: the dark-gem chain's root, byte for byte from the jar at its jar path. Its
+    // input `evilcraft:dark_gem` is carried (0.2.19) and its output is registered by this
+    // package, so it passes the carried-id gate; 250 mB fits the tank and it names no tier.
+    (
+        "evilcraft:blood_infuser/base/dark_power_gem",
+        include_str!("../data/evilcraft/recipe/blood_infuser/base/dark_power_gem.json"),
+    ),
+    // 0.2.22: the Dark Power Gem Block infusion, byte for byte from the jar at its jar
+    // path. Both blocks are carried by this slice, so it passes the carried-id gate;
+    // 2,250 mB fits the tank and it names no tier.
+    (
+        "evilcraft:blood_infuser/base/dark_power_gem_block",
+        include_str!("../data/evilcraft/recipe/blood_infuser/base/dark_power_gem_block.json"),
+    ),
+    // 0.2.21: the bowl chain's four infusions, byte for byte from the jar at their jar
+    // paths. One input (the dusted bowl) at four tiers; the highest tier the machine can
+    // run wins, so a promise-less machine makes the tier-0 bowl and a tier-3 one the
+    // tier-3 bowl.
+    (
+        "evilcraft:blood_infuser/core/bowl_of_promises_tier0",
+        include_str!("../data/evilcraft/recipe/blood_infuser/core/bowl_of_promises_tier0.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/core/bowl_of_promises_tier1",
+        include_str!("../data/evilcraft/recipe/blood_infuser/core/bowl_of_promises_tier1.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/core/bowl_of_promises_tier2",
+        include_str!("../data/evilcraft/recipe/blood_infuser/core/bowl_of_promises_tier2.json"),
+    ),
+    (
+        "evilcraft:blood_infuser/core/bowl_of_promises_tier3",
+        include_str!("../data/evilcraft/recipe/blood_infuser/core/bowl_of_promises_tier3.json"),
+    ),
+    // 0.2.23: the dark brick set's infusion, byte for byte from the jar at its jar path.
+    // Both bricks are carried by this slice; 1,000 mB fits the tank and the file's tier
+    // is 2, so only a promise-tiered machine runs it.
+    (
+        "evilcraft:blood_infuser/base/dark_blood_brick",
+        include_str!("../data/evilcraft/recipe/blood_infuser/base/dark_blood_brick.json"),
+    ),
 ];
 
 // ---------------------------------------------------------------------------
@@ -128,12 +212,22 @@ fn decode_value(id: &str, value: &mod_api::serde_json::Value) -> Result<Infusion
             crate::runtime::INFUSION_TYPE
         ));
     }
-    // `input_item` is an ingredient; every carried file names one item.
-    let input = value
+    // `input_item` is an ingredient: either one item (`{"item": …}`, most files) or a tag
+    // (`{"tag": "minecraft:coals"}`, the waxed-coal file). Both are upstream's codec; the
+    // file names exactly one of them.
+    let ingredient = value
         .get("input_item")
-        .and_then(|item| item.get("item"))
-        .and_then(Value::as_str)
         .ok_or_else(|| format!("{id} names no input item"))?;
+    let input = ingredient.get("item").and_then(Value::as_str);
+    let input_tag = ingredient.get("tag").and_then(Value::as_str);
+    let (input, input_tag) = match (input, input_tag) {
+        (Some(item), None) => (item.to_owned(), None),
+        (None, Some(tag)) => (String::new(), Some(tag.to_owned())),
+        (Some(_), Some(_)) => {
+            return Err(format!("{id} names both an item and a tag as its input"));
+        }
+        (None, None) => return Err(format!("{id} names no input item")),
+    };
     // The fluid's id is the mod's own blood; a file naming another fluid is not this
     // machine's (Horizon has no blood world fluid, so the tank is a tank id).
     let fluid = value.get("input_fluid").unwrap_or(&Value::Null);
@@ -172,7 +266,8 @@ fn decode_value(id: &str, value: &mod_api::serde_json::Value) -> Result<Infusion
     }
     Ok(Infusion {
         id: id.to_owned(),
-        input: input.to_owned(),
+        input,
+        input_tag,
         output: output.to_owned(),
         output_count,
         blood,
@@ -333,7 +428,16 @@ impl BlockEntityPart for Infuser {
             .map(|stack| stack.item().id(host).to_owned());
         let recipe = input.as_deref().and_then(|item| {
             let recipes = recipes(&*host);
-            infusion_for(&recipes, item, tier).cloned()
+            // A file may name an item **tag** instead of an item (`minecraft:coals` in the
+            // waxed-coal file), so the lookup is given the game's membership answer: the
+            // tag service, asked once per tag the carried files name. `None` — an
+            // unavailable tag table — matches nothing rather than guessing a member list.
+            let in_tag = |tag: &str, item: &str| -> Option<bool> {
+                let key = host.tags().key(&Identifier::parse(tag).ok()?)?;
+                let item_key = host.item_key(&Identifier::parse(item).ok()?)?;
+                host.tags().is_in_tag(item_key, key)
+            };
+            infusion_for_where(&recipes, item, tier, &in_tag).cloned()
         });
         let mut next = 0;
         let mut required = 0;
@@ -507,7 +611,7 @@ pub fn readout(host: &mut dyn ServerHost, source: &CommandSource, invocation: &C
         host,
         format!(
             "Blood Infuser {pos:?}: tank {tank}/{INFUSER_TANK} mB, tier {tier}, cont {container}, in {input}, out {output}, progress {progress}, recipes {in_force}/{} t={time}",
-            CARRIED.len()
+            CARRIED_COUNT
         ),
     );
 }

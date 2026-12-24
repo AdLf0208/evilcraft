@@ -35,14 +35,22 @@ MIT grant on record as the build metadata's alternative.
   unchanged except where a path is named:
   - the textures listed in the grant paragraph above — every one the jar's image, unchanged;
     the chest's block texture is the jar's `colossal_blood_chest.png` under the name
-    `blood_chest.png`, and the Blook's and the Purifier's three arrived with 0.2.9;
-  - **the thirteen Blood Infuser recipes** the package carries, byte for byte: the ten
+    `blood_chest.png`, and the Blook's and the Purifier's three arrived with 0.2.9; the
+    dark ore family's blockstates, block/item models and four textures arrived with 0.2.19
+    (the two gem item models' `cyclopscore:item/flat` parent changed to
+    `minecraft:item/generated`, as the Sapling's was in 0.2.14); the dark block family's
+    blockstates, block/item models and seven textures arrived with 0.2.22;
+  - **the twenty-five Blood Infuser recipes** the package carries, byte for byte: the ten
     `convenience/` files — `minecraft_blaze_rod.json`, `minecraft_creeper_head.json`,
     `minecraft_fermented_spider_eye.json` (0.2.16), `minecraft_grass_block.json`,
     `minecraft_nether_wart.json`, `minecraft_netherrack.json`, `minecraft_red_mushroom.json`,
     `minecraft_soul_sand.json`, `minecraft_spider_eye.json`, `minecraft_zombie_head.json` — and
     `base/blook.json` (0.2.9), plus the two undead-tree `base/` files
-    `base/undead_sapling.json` and `base/reinforced_undead_planks.json` (0.2.15).
+    `base/undead_sapling.json` and `base/reinforced_undead_planks.json` (0.2.15), the three
+    waxed-coal/potash convenience files (0.2.17), `base/bloody_cobblestone.json`,
+    `base/corrupted_tear.json` and `core/promise_acceptor_iron.json` (0.2.18),
+    `base/dark_power_gem.json` (0.2.20), the four `core/bowl_of_promises_tier0..3.json` files
+    (0.2.21), and `base/dark_power_gem_block.json` (0.2.22).
     The **only** change for the ten convenience files is the directory: upstream's
     `data/evilcraft/recipe/blood_infuser/convenience/<file>` is this package's
     `data/evilcraft/recipe/blood_infuser/<file>`; the three `base/` files keep their upstream
@@ -64,6 +72,11 @@ MIT grant on record as the build metadata's alternative.
     `{"tag": …}` objects to 26.3's bare strings are the jar's own id, shape and count —
     the only change is that ingredient spelling; the self-drop loot tables are written
     by this port because the jar's conditional 1.21.1 shapes are not in the 26.3 dialect.
+  - **the dark-gem block pair (0.2.22)**: the two blocks' blockstates, block and item models
+    and seven textures, byte for byte; their two self-drop loot tables, byte for byte; and the
+    four crafting recipes (`dark_block`, `dark_gem`, `dark_power_gem_block`, `dark_power_gem`)
+    whose ingredients were flattened from the jar's `{"item": …}` objects to 26.3's bare
+    strings, the jar's own shape and count.
   Every other blockstate, model, item definition, loot table, menu, tag and language file is
   written by this port.
 - **Licence of this port:** CC BY 4.0 (© 2026 the Horizon port authors), with the original

@@ -1,0 +1,7 @@
+{
+  "recipe": {
+    "file": "data/evilcraft/recipe/crafting/bowl_of_promises_empty.json",
+    "expect": { "id": "evilcraft:bowl_of_promises_empty", "count": 1 },
+    "consume": "evilcraft:dark_power_gem"
+  }
+}

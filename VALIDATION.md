@@ -1,5 +1,25 @@
 # evilcraft — validation evidence
 
+## 0.2.31 (2026-12-20) — the Spirit Reanimator, hosted pipeline
+
+Hosted on `AdLf0208/evilcraft` branch `test/github-actions-evilcraft` (Tier G primary; no local
+cargo/build/test/e2e):
+
+| Run | Leg | Result |
+|---|---|---|
+| 50594966974 | red | `cargo test`: 162 passed / **4 failed** (the four new reanimator rules), `EXIT:101`; e2e skipped by `needs: ladder` |
+| 50599680835 | green | fmt `EXIT:0`; **166 passed**; clippy 0 warnings; package x2 `BUILD_CMP=identical` 415,689 B `b85dfea3…`; `CHECK_EXIT=0`, `FITS_EXIT=0`; e2e **PASS** + `EXIT:0`; inverted `SELFTEST=1` `EXIT:1`; `SHOT_GATE=PASS` 13 frames |
+| 50608478920 | family inversion | default e2e PASS + `EXIT:0`; `SELFTEST=reanimator` -> `FAIL: the reanimator spent 2500 mB, expected 0 (tank 0)`, `EXIT:1`; 16 frames |
+| 50622572979 | final green | the final tree (pickaxe-tag rows + BG survival breaks): **166 passed**; package x2 `BUILD_CMP=identical` 415,706 B `7e86f9f2…`; `CHECK_EXIT=0`, `FITS_EXIT=0`; e2e **PASS** + `EXIT:0`; inverted `SELFTEST=1` `EXIT:1`; `SHOT_GATE=PASS` 13 frames |
+
+Delivered package after the post-mirror corrections (packed `Cargo.lock` dropped,
+`LICENSE-NOTICE.md` refreshed): **413,406 B**, sha256
+`1edc23b4de00dea6bcd6a558e3d63acb109801a2e9c7fd6c67212cc67b0e43a9`. Evidence:
+`ports/_shared/evidence/github-actions-probes/evilcraft/run-<id>/`, delivered provenance
+`ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.31.txt`, shot verdict
+`ports/_shared/evidence/evilcraft/shots-50622572979/VERDICT.txt`. The full record is
+`notes.md` § Slice 31.
+
 ## SDK format (2026-11-18) — current
 
 The port is the flat SDK package. Full transcript:
@@ -902,3 +922,99 @@ What the new phase measured (verbatim from `e2e-launcher-0.2.16.log`):
 - `python3 ports/tools/check-skills.py --notes ports/evilcraft --strict` — PASS.
 - `python3 ports/tools/verify-sdk-package.py evilcraft` — 1/1 (after the final build).
 
+
+## Slice 25 (0.2.25) - hosted only
+
+Pin 7ec3f5b + mixins e59da909, launcher 0.2.110. Every leg ran in the author-repo workflow
+(`ports/tools/gh-slice.sh` on `test/github-actions-evilcraft`); no local build or game run.
+
+| Leg | Run | Result |
+|---|---|---|
+| red (tests + stub) | 50054726099 | `test result: FAILED. 119 passed; 3 failed`, `EXIT:101`; e2e of the unchanged harness green |
+| green (full) | 50107725246 | fmt/clippy `EXIT:0`, 122 tests pass, package x2 `BUILD_CMP=identical` (342,412 B, `1f1b6dab…`), check `EXIT:0`, fits `7ec3f5b  made for`, e2e **PASS + `EXIT:0`**, inverted SELFTEST=1 `EXIT:1` |
+| family inversion | 50119198960 | `SELFTEST=autofill`: `(selftest: must fail)` … `FAIL: SELFTEST flipped: the extractor took the 4,000 mB, as it should`, `EXIT:1`; default leg PASS |
+
+Delivered `evilcraft.hmod` 340,532 B sha256 `1cabffd7…` = the hosted artifact minus its
+`Cargo.lock` (R10) with README/LICENSE-NOTICE refreshed from the tree (provenance:
+`ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.25.txt`).
+
+### Gates
+
+- `check-slice.py evilcraft --strict` - checked=1 problems=0.
+- `check-e2e-logs.py evilcraft --strict` - logs=19 ok=19, missing-exit=0, bad-exit=0.
+- `check-skills.py --notes ports/evilcraft --strict` - PASS.
+- `check-skills.py --vision` / `--ci` (report and notes) - PASS.
+- `verify-sdk-package.py evilcraft` - 1/1, exit 0.
+
+## Slice 26 (0.2.26) - the chalice item as a fluid container (hosted only)
+
+Pin 7ec3f5b + mixins e59da909, launcher 0.2.110. Every leg ran in the author-repo workflow
+(`ports/tools/gh-slice.sh` on `test/github-actions-evilcraft`); no local build or game run.
+
+| Leg | Run | Result |
+|---|---|---|
+| red (tests + stub) | 50140969120 | `test result: FAILED. 123 passed; 5 failed`, `EXIT:101`; e2e skipped by the ladder gate |
+| green (full) | 50192420948 | fmt/clippy `EXIT:0`, 130 tests pass, package x2 `BUILD_CMP=identical` (345,714 B, `daa5f2ce…`), check `EXIT:0`, fits `7ec3f5b  made for`, e2e **PASS + `EXIT:0`**, inverted SELFTEST=1 `EXIT:1` |
+| family inversion | 50200441379 | `SELFTEST=chalicehandler`: `(selftest: must fail)` … `FAIL: SELFTEST flipped: the item gave the 1,000 mB, as it should`, `EXIT:1`; default leg PASS (the first attempt, 50197194962, died on the unrelated flaky bow phase Q) |
+
+Delivered `evilcraft.hmod` 344,063 B sha256 `d041c12a…` = the hosted artifact minus its
+`Cargo.lock` (R10) with README/LICENSE-NOTICE refreshed from the tree (provenance:
+`ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.26.txt`).
+
+### Gates (re-run on the delivered bytes)
+
+- `check-slice.py evilcraft --strict` - checked=1 problems=0.
+- `check-e2e-logs.py evilcraft --strict` - logs=19 ok=19, missing-exit=0, bad-exit=0.
+- `check-skills.py --notes ports/evilcraft --strict` - PASS.
+- `check-skills.py --vision` / `--ci` (report and notes) - PASS.
+- `verify-sdk-package.py evilcraft` - 1/1, exit 0.
+
+## Slice 28 (0.2.28) - the Environmental Accumulator (hosted only)
+
+Pin 7ec3f5b + mixins e59da909, launcher 0.2.110. Every leg ran in the author-repo workflow
+(`ports/tools/gh-slice.sh` / `gh workflow run` on `test/github-actions-evilcraft`); no local
+build or game run.
+
+| Leg | Run | Result |
+|---|---|---|
+| red (rules + tests + stubs) | 50447073495 | `test result: FAILED. 133 passed; 5 failed`, `EXIT:101`; e2e skipped by the ladder gate |
+| diagnostic (fmt) | 50449079635 | six formatting diffs, `cargo fmt --check` `EXIT:1`; applied as printed |
+| diagnostic (e2e) | 50455237244 | ladder green (142 tests, 0 clippy warnings, package x2 identical, check/fits `EXIT:0`); e2e `EXIT:1` - the comparator helper was End-only and the phase now runs in the Overworld |
+| green (full, `selftest_name=accumulator`) | 50462433177 | fmt `EXIT:0`, 142 tests pass, clippy 0 warnings, package x2 `BUILD_CMP=identical` (373,019 B, `8d2824f2…`), check `EXIT:0`, fits `EXIT:0`, e2e **PASS + `EXIT:0`**, inverted `SELFTEST=accumulator` **`FAIL` + `EXIT:1`** |
+
+Delivered `evilcraft.hmod` 371,614 B sha256 `4f794ce5…` = the hosted artifact minus its
+`Cargo.lock` (R10) with README/LICENSE-NOTICE refreshed from the tree (provenance:
+`ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.28.txt`).
+
+### Gates
+
+- `check-slice.py evilcraft --strict` - checked=1 problems=0.
+- `check-e2e-logs.py evilcraft --strict` - logs=21 ok=21, missing-exit=0, bad-exit=0.
+- `check-skills.py --notes ports/evilcraft --strict` - PASS.
+- `check-skills.py --vision` / `--ci` (report and notes) - PASS.
+- `verify-sdk-package.py evilcraft` - 1/1, exit 0.
+
+## Slice 29 (0.2.29) - the Sanguinary Environmental Accumulator (hosted only)
+
+Every leg ran on GitHub Actions through `test/github-actions-evilcraft`; nothing was built
+or run on this host.
+
+| Leg | Run | Result |
+|---|---|---|
+| red (rules + tests + stubs) | 50475894207 | `test result: FAILED. 142 passed; 6 failed`, `EXIT:101`; e2e skipped by the ladder gate |
+| diagnostic (clippy) | 50476768585 | 148 tests green, clippy 1 error, `EXIT:101` |
+| diagnostic (e2e) | 50477213361, 50484988370, 50498485882, 50529732721, 50534411796, 50539269379 | BE harness fixes: menu dimension, smithing-table template, stale leftover accumulator items, weather re-assert |
+| green (full) | 50543869131 | fmt `EXIT:0`, 148 tests pass, clippy 0 warnings, package x2 `BUILD_CMP=identical` (386,523 B, `6ddc0615…`), check `EXIT:0`, fits `EXIT:0`, e2e **PASS + `EXIT:0`**, inverted `SELFTEST=1` **`FAIL` + `EXIT:1`**, SHOT_GATE=PASS (11 frames) |
+| family inversion (`selftest_name=sanguinary`) | 50559832029 | full e2e **PASS + `EXIT:0`**, inverted `SELFTEST=sanguinary` **`FAIL` + `EXIT:1`** (`the operation spent 60000 mB, expected 0`), SHOT_GATE=PASS (14 frames); the first attempt 50548957071 flaked at BC |
+
+Delivered `evilcraft.hmod` 384,172 B sha256 `f699204c…` = the hosted artifact minus its
+`Cargo.lock` (R10) with LICENSE-NOTICE refreshed from the tree (provenance:
+`ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.29.txt`).
+
+### Gates
+
+- `check-slice.py evilcraft --strict --shots` - checked=1 problems=0.
+- `check-e2e-logs.py evilcraft --strict --shots` - logs=24 ok=24, missing-exit=0, bad-exit=0, shot-problems=0.
+- `check-skills.py --notes ports/evilcraft --strict` - PASS.
+- `check-skills.py --vision` / `--ci` (report and notes) - PASS.
+- `verify-sdk-package.py evilcraft` - 1/1, exit 0.

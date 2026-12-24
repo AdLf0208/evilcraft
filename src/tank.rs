@@ -21,7 +21,8 @@ use mod_api::{
 };
 
 use crate::runtime::{
-    CHEST, COLOSSAL, DARK_TANK, INFUSER, TANK_CAPACITY, carried_tank_with, restored_tank_with,
+    CHEST, COLOSSAL, DARK_TANK, INFUSER, REANIMATOR, TANK_CAPACITY, carried_tank_with,
+    restored_tank_with,
 };
 
 /// The vanilla component that moves a block entity's saved data on its item
@@ -33,8 +34,8 @@ const BLOCK_ENTITY_DATA: &str = "minecraft:block_entity_data";
 // ---------------------------------------------------------------------------
 
 /// One of the machines whose own item carries its tank: `evilcraft:blood_chest`,
-/// `evilcraft:blood_infuser`, `evilcraft:colossal_blood_chest`, `evilcraft:purifier` and
-/// `evilcraft:dark_tank`.
+/// `evilcraft:blood_infuser`, `evilcraft:colossal_blood_chest`, `evilcraft:purifier`,
+/// `evilcraft:dark_tank` and `evilcraft:spirit_reanimator`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Machine {
     /// The Blood Chest.
@@ -47,16 +48,19 @@ pub enum Machine {
     DarkTank,
     /// The Purifier: two slots and a three-bucket tank.
     Purifier,
+    /// The Spirit Reanimator: four slots, four upgrades and a ten-bucket tank.
+    Reanimator,
 }
 
 impl Machine {
     /// The machines, in registration order.
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Chest,
         Self::Infuser,
         Self::Colossal,
         Self::DarkTank,
         Self::Purifier,
+        Self::Reanimator,
     ];
 
     /// The block. Its id is also the block entity type's registry id, which is the `id`
@@ -69,16 +73,17 @@ impl Machine {
             Self::Colossal => COLOSSAL,
             Self::DarkTank => DARK_TANK,
             Self::Purifier => crate::runtime::PURIFIER,
+            Self::Reanimator => REANIMATOR,
         }
     }
 
-    /// The size of this block's tank: the three machines hold ten buckets, the dark tank
+    /// The size of this block's tank: the four machines hold ten buckets, the dark tank
     /// sixteen (`BlockEntityDarkTank.BASE_CAPACITY`) and the purifier three
     /// (`BlockEntityPurifier.MAX_BUCKETS`).
     #[must_use]
     pub const fn capacity(self) -> i32 {
         match self {
-            Self::Chest | Self::Infuser | Self::Colossal => TANK_CAPACITY,
+            Self::Chest | Self::Infuser | Self::Colossal | Self::Reanimator => TANK_CAPACITY,
             Self::DarkTank => crate::runtime::DARK_TANK_CAPACITY,
             Self::Purifier => crate::runtime::PURIFIER_TANK,
         }
@@ -91,10 +96,11 @@ impl Machine {
             Self::Colossal => 2,
             Self::DarkTank => 3,
             Self::Purifier => 4,
+            Self::Reanimator => 5,
         }
     }
 
-    /// The machine a block id names, if it is one of the five.
+    /// The machine a block id names, if it is one of the six.
     #[must_use]
     fn of_block(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|machine| machine.id() == id)
@@ -116,7 +122,8 @@ impl Machine {
 }
 
 /// The machines' items, resolved once at registration.
-static ITEM: [std::sync::OnceLock<ItemKey>; 5] = [
+static ITEM: [std::sync::OnceLock<ItemKey>; 6] = [
+    std::sync::OnceLock::new(),
     std::sync::OnceLock::new(),
     std::sync::OnceLock::new(),
     std::sync::OnceLock::new(),
@@ -343,6 +350,10 @@ mod tests {
             Machine::of_block(crate::runtime::PURIFIER),
             Some(Machine::Purifier)
         );
+        assert_eq!(
+            Machine::of_block(crate::runtime::REANIMATOR),
+            Some(Machine::Reanimator)
+        );
         assert_eq!(Machine::of_block("evilcraft:blood_extractor"), None);
         assert_eq!(Machine::of_block("minecraft:furnace"), None);
     }
@@ -357,6 +368,17 @@ mod tests {
         let doctored =
             carried_patch(9_000, crate::runtime::PURIFIER, three).expect("a doctored tank travels");
         assert_eq!(tank_of(&doctored, three), three);
-        assert_eq!(Machine::ALL.len(), 5);
+        assert_eq!(Machine::ALL.len(), 6);
+    }
+
+    #[test]
+    fn a_reanimator_carries_its_ten_buckets() {
+        assert_eq!(
+            Machine::Reanimator.capacity(),
+            crate::runtime::REANIMATOR_TANK
+        );
+        let ten = Machine::Reanimator.capacity();
+        let patch = carried_patch(2_500, REANIMATOR, ten).expect("a tank travels");
+        assert_eq!(tank_of(&patch, ten), 2_500);
     }
 }
