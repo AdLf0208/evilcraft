@@ -7345,6 +7345,13 @@ overlap persists.
 
 CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); single backend: no other backend tried
 
+PR 3985 https://github.com/horizon-rust/horizon-mods/pull/3985 (OPEN, updated in place on branch submit/evilcraft-0.2.36; title Update evilcraft 0.2.37, body rewritten, comment posted)
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=evilcraft version=0.2.37 build=1c38888e-0a00-4705-9702-d9682a2dd772 trigger=push_event outcome=success version_id=35c68d06-7674-40c0-8b19-e398fc81df8f sha256=591a9e2b44c782d3b9e83ac4176ebca2024d6301208820a200439ba58c441f80 size=443827
+BUILD_UUID=1c38888e-0a00-4705-9702-d9682a2dd772
+VERSION_ID=35c68d06-7674-40c0-8b19-e398fc81df8f
+LIVE_VALIDATION=PASS mod=evilcraft version=0.2.37 sha256=591a9e2b44c782d3b9e83ac4176ebca2024d6301208820a200439ba58c441f80 size_bytes=443827
+EXIT:0
+
 ## Next slice
 
 **Family:** the contained spirit's model for every vanilla mob
