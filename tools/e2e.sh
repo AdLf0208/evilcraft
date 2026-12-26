@@ -279,8 +279,8 @@ export LC_ALL=C
 
 CONTROL=${CONTROL:-0}
 
-CLONE=/home/adlf/Desktop/all_the_mods_10_rust_rewrite
-PORT=$CLONE/ports/evilcraft
+CLONE=${CLONE:-$PWD}
+PORT=${PORT:-$CLONE}
 PIN_BIN=$CLONE/ports/_shared/bin/horizon-ee172b7
 CTL=${CTL:-}
 GAME=${GAME:-}
