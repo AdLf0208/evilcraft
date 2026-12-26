@@ -361,46 +361,71 @@ def proof_recipe(ctl: Ctl, spec: dict, root: Path, at: tuple[int, int, int],
             ctl.run("look-at-block", str(x), str(y), str(z))
         except SystemExit:
             pass
-        # A busy server can swallow the interact click's open packet (measured on
-        # 26.4.1: run 51652695935's AN reached the table with the screen still
-        # `playing`), so retry the click a bounded three times while the screen is
-        # still `playing`, as `open_menu` in the harness does.
-        opened = None
-        screen = {}
-        for attempt in range(3):
-            opened = ctl.run("interact", str(x), str(y), str(z))
+
+    def open_table() -> bool:
+        """Open the table; a busy server can swallow the click's open packet (measured on
+        26.4.1: runs 51652695935 and 51694977238 reached the table with the screen still
+        `playing`), so retry the click a bounded three times while it stays `playing`."""
+        for _attempt in range(3):
+            try:
+                opened = ctl.run("interact", str(x), str(y), str(z))
+            except SystemExit:
+                # The previous click's open arrived between the screen read and this
+                # click: the menu is open now, which is what the proof wants.
+                screen = ctl.run("screen")
+                if "slots" in screen:
+                    return True
+                raise
             ctl.wait(5)
             screen = ctl.run("screen")
             if "slots" in screen:
-                break
+                return True
             state = ctl.run("state")
             if state.get("screen", "playing") != "playing":
+                print(f"  prover: interact {json.dumps(opened)} opened {screen.get('screen')}",
+                      file=sys.stderr)
                 break
             ctl.wait(4)
-        if "slots" not in screen:
-            raise SystemExit(
-                f"the crafting table did not open: interact {opened}, screen {screen}, "
-                f"state screen {ctl.run('state').get('screen')}")
+        return False
 
-    def find(item: str) -> int:
+    def diagnose(item: str) -> None:
+        """What the open screen, the inventory and the table say when an ingredient is not shown."""
+        screen = ctl.run("screen")
+        shown = [s for s in screen.get("slots", []) if s.get("item")]
+        counts = ctl.run("inventory").get("counts", {})
+        block = ctl.run("block", str(x), str(y), str(z))
+        state = ctl.run("state")
+        print(
+            f"  prover: no {item} in the open screen: inventory {json.dumps(counts)}; "
+            f"screen {screen.get('screen')} lists {len(screen.get('slots', []))} slots, "
+            f"non-empty {json.dumps(shown[:10])}; block {json.dumps(block.get('block'))}; "
+            f"player {json.dumps(state.get('position'))} in {state.get('dimension')}",
+            file=sys.stderr,
+        )
+
+    def find(item: str) -> int | None:
         # The open screen's slots can lag the /give by a tick or two on a slow
-        # runner: poll briefly before calling the ingredient missing.
-        for _ in range(20):
+        # runner: poll briefly before giving up on this open.
+        for _ in range(15):
             for slot in ctl.slots():
                 if slot.get("item") == item:
                     return slot["slot"]
             ctl.wait(2)
-        raise SystemExit(f"missing ingredient {item} in the inventory")
+        return None
 
-    def place(item: str, targets: list[int]) -> None:
+    def place(item: str, targets: list[int]) -> bool:
+        slot = find(item)
+        if slot is None:
+            diagnose(item)
+            return False
         for target in targets:
-            slot = find(item)
             ctl.run("click-slot", str(slot))
             ctl.wait(1)
             ctl.run("click-slot", str(target), "right")
             ctl.wait(1)
             ctl.run("click-slot", str(slot))
             ctl.wait(1)
+        return True
 
     def result_slot() -> dict | None:
         stack = [s for s in ctl.slots() if s["slot"] == RESULT]
@@ -433,9 +458,22 @@ def proof_recipe(ctl: Ctl, spec: dict, root: Path, at: tuple[int, int, int],
     else:
         raise SystemExit(f"recipe type {kind!r} is not a crafting-table recipe")
 
-    setup(gives)
-    for key, targets in placements.items():
-        place(resolve(key), targets)
+    # The open can miss the given ingredient in the screen under a busy 26.4.1 server
+    # (runs 51624226152, 51689596802, 51694977238: the table screen opens with the
+    # inventory not yet synced). Close, replace the table and re-give for up to four
+    # tries; the craft itself still has to pass every assertion below.
+    placed = False
+    for round in range(4):
+        setup(gives)
+        if not open_table():
+            print(f"  prover: the crafting table did not open (attempt {round + 1})",
+                  file=sys.stderr)
+            continue
+        if all(place(resolve(key), targets) for key, targets in placements.items()):
+            placed = True
+            break
+    if not placed:
+        raise SystemExit("missing ingredient: the open crafting table screen never showed it")
     got = result_slot()
     print(f"  recipe {Path(spec['file']).name}: {kind.split(':')[-1]} -> {json.dumps(got)}")
     if not got or got.get("item") != want_id or got.get("count") != want_count:

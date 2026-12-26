@@ -2516,6 +2516,77 @@ fn unit(a: [f32; 3]) -> [f32; 3] {
     [a[0] / length, a[1] / length, a[2] / length]
 }
 
+// ---------------------------------------------------------------------------
+// Slice 36 (0.2.37): the box's BER render bounding box
+// ---------------------------------------------------------------------------
+
+/// Margin around the beam's eye point in the box's render bounds, in blocks:
+/// the beam's half-width (0.08), its sideways wave (0.05) and rounding.
+pub const BOX_BEAM_MARGIN: f32 = 0.25;
+/// How high above the block's corner the drawn spirit's model reaches, in blocks.
+pub const BOX_DISPLAY_HEIGHT: f32 = 1.5;
+
+/// The world-space render bounds (`min x, y, z, max x, y, z`) of a box at `pos`:
+/// `base` is the block's own unit cube, `shown` says whether the contained
+/// spirit's model is drawn above it, and `beam` is the saved beam's eye point
+/// in world coordinates. `block_entity_render_bounding_box` calls this on the
+/// unit cube and widens the engine's default bounds with the answer; the box
+/// readout prints the same answer.
+#[must_use]
+pub fn box_render_bounding_box(
+    pos: [i32; 3],
+    base: [f32; 6],
+    shown: bool,
+    beam: Option<[f32; 3]>,
+) -> [f32; 6] {
+    let mut out = base;
+    if shown {
+        let model = [
+            pos[0] as f32,
+            pos[1] as f32,
+            pos[2] as f32,
+            pos[0] as f32 + 1.0,
+            pos[1] as f32 + BOX_DISPLAY_HEIGHT,
+            pos[2] as f32 + 1.0,
+        ];
+        out = union_bounds(out, model);
+    }
+    if let Some(eye) = beam {
+        let m = BOX_BEAM_MARGIN;
+        let span = [
+            eye[0] - m,
+            eye[1] - m,
+            eye[2] - m,
+            eye[0] + m,
+            eye[1] + m,
+            eye[2] + m,
+        ];
+        out = union_bounds(out, span);
+    }
+    out
+}
+
+/// The union of two axis-aligned bounds (`min x, y, z, max x, y, z`).
+fn union_bounds(a: [f32; 6], b: [f32; 6]) -> [f32; 6] {
+    [
+        a[0].min(b[0]),
+        a[1].min(b[1]),
+        a[2].min(b[2]),
+        a[3].max(b[3]),
+        a[4].max(b[4]),
+        a[5].max(b[5]),
+    ]
+}
+
+/// The readout's render-bounds text: six one-decimal corners after `bb`.
+#[must_use]
+pub fn box_render_bounding_box_text(bounds: [f32; 6]) -> String {
+    format!(
+        "bb {:.1} {:.1} {:.1} {:.1} {:.1} {:.1}",
+        bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -5313,5 +5384,70 @@ mod tests {
         assert_eq!(box_lid_rotation("north"), 270.0);
         // A facing the block never has: unturned rather than a made-up angle.
         assert_eq!(box_lid_rotation("sideways"), 0.0);
+    }
+
+    #[test]
+    fn an_idle_box_bounds_its_own_unit_cube() {
+        let base = [226.0, 101.0, -17.0, 227.0, 102.0, -16.0];
+        assert_eq!(
+            box_render_bounding_box([226, 101, -17], base, false, None),
+            base
+        );
+    }
+
+    #[test]
+    fn a_drawn_spirit_raises_the_box_bounds() {
+        let base = [226.0, 101.0, -17.0, 227.0, 102.0, -16.0];
+        assert_eq!(
+            box_render_bounding_box([226, 101, -17], base, true, None),
+            [
+                226.0,
+                101.0,
+                -17.0,
+                227.0,
+                101.0 + BOX_DISPLAY_HEIGHT,
+                -16.0
+            ]
+        );
+    }
+
+    #[test]
+    fn a_beam_widens_the_box_bounds_to_the_targets_eye() {
+        let base = [226.0, 101.0, -17.0, 227.0, 102.0, -16.0];
+        assert_eq!(
+            box_render_bounding_box([226, 101, -17], base, false, Some([235.5, 101.9, -16.5])),
+            [
+                226.0,
+                101.0,
+                -17.0,
+                235.5 + BOX_BEAM_MARGIN,
+                101.9 + BOX_BEAM_MARGIN,
+                -16.0
+            ]
+        );
+    }
+
+    #[test]
+    fn a_beam_behind_the_box_widens_the_lower_corners_too() {
+        let base = [226.0, 101.0, -17.0, 227.0, 102.0, -16.0];
+        assert_eq!(
+            box_render_bounding_box([226, 101, -17], base, false, Some([224.0, 99.5, -19.0])),
+            [
+                224.0 - BOX_BEAM_MARGIN,
+                99.5 - BOX_BEAM_MARGIN,
+                -19.0 - BOX_BEAM_MARGIN,
+                227.0,
+                102.0,
+                -16.0
+            ]
+        );
+    }
+
+    #[test]
+    fn the_bounding_box_readout_prints_six_one_decimal_corners() {
+        assert_eq!(
+            box_render_bounding_box_text([226.0, 101.0, -17.0, 227.0, 102.0, -16.0]),
+            "bb 226.0 101.0 -17.0 227.0 102.0 -16.0"
+        );
     }
 }

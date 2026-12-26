@@ -16,11 +16,11 @@
 //! the Vengeance Focus's beam is a thrown projectile the pin does not back.
 
 use mod_api::{
-    self, BlockDropsEvent, BlockEntityEvent, BlockEntityPart, BlockEntitySubmitEvent,
-    BlockEntityTickEvent, BlockEntityTicksEvent, BlockEntityUpdateTagEvent, BlockPart, BlockState,
-    ClientHost, CommandInvocation, CommandSource, Compound, Flow, Holder, Host, HostBlockStates,
-    ItemKey, ItemPart, LevelHost, LevelSide, OnBlockPlacedByEvent, Registrar, ServerHost,
-    StateForPlacementEvent, Tag,
+    self, BlockDropsEvent, BlockEntityEvent, BlockEntityPart, BlockEntityRenderBoundingBoxEvent,
+    BlockEntitySubmitEvent, BlockEntityTickEvent, BlockEntityTicksEvent, BlockEntityUpdateTagEvent,
+    BlockPart, BlockState, ClientHost, CommandInvocation, CommandSource, Compound, Flow, Holder,
+    Host, HostBlockStates, ItemKey, ItemPart, LevelHost, LevelSide, OnBlockPlacedByEvent,
+    Registrar, ServerHost, StateForPlacementEvent, Tag,
 };
 
 use crate::runtime::{SPIRIT_SEARCH_RADIUS, box_absorbs, box_takes, pull_step};
@@ -51,8 +51,13 @@ const BEAM_SPIRIT: &str = "beamSpirit";
 const BEAM_DX: &str = "beamDX";
 const BEAM_DY: &str = "beamDY";
 const BEAM_DZ: &str = "beamDZ";
-/// The beam's sprite: the jar's own `textures/entity/beam.png`.
-const BEAM_SPRITE: &str = "evilcraft:entity/beam";
+/// The beam's sprite: the game's own end-crystal beam sprite (`entity/end_crystal_beam`),
+/// tinted purple. Upstream ships the same image recoloured as `textures/entity/beam.png`,
+/// which is Minecraft's texture, so the port carries no pixel of it and reads the game's.
+const BEAM_SPRITE: &str = "entity/end_crystal/end_crystal_beam";
+/// The beam's purple tint (0xRRGGBB), multiplying the game's pale beam sprite: the look
+/// upstream's recoloured texture gave.
+const BEAM_TINT: u32 = 0xA679B2;
 /// The beam's half-width, in blocks.
 const BEAM_HALF_WIDTH: f32 = 0.08;
 
@@ -209,6 +214,25 @@ impl BlockEntityPart for Box {
 
     fn block_entity_ticks(&self, _host: &dyn Host, event: &mut BlockEntityTicksEvent<'_>) {
         event.ticks = true;
+    }
+
+    /// What the client's culling box must enclose: the box itself, the drawn spirit's
+    /// model above it and the beam out to its target's eye (upstream's
+    /// `getRenderBoundingBox`: `AABB.INFINITE`; here the bounds are finite and exact,
+    /// so the client never culls a box while its beam or model is in view).
+    fn block_entity_render_bounding_box(
+        &self,
+        _host: &dyn ClientHost,
+        event: &mut BlockEntityRenderBoundingBoxEvent<'_>,
+    ) {
+        // `event.bounds` starts as the block with a block of margin, in blocks from
+        // the block's lower north-west corner; the rule's answer is in world blocks.
+        let own = box_bounds(event.pos, &event.entity.nbt);
+        for axis in 0..3 {
+            let shift = event.pos[axis] as f32;
+            event.bounds[axis] = event.bounds[axis].min(own[axis] - shift);
+            event.bounds[axis + 3] = event.bounds[axis + 3].max(own[axis + 3] - shift);
+        }
     }
 
     /// One server tick of the box: the lid eases between closed (a box holding a spirit) and
@@ -497,7 +521,7 @@ fn ribbon(
             corner(end, -1.0),
         ],
         [0.0, v0, 16.0, v1],
-        0xFFFFFF,
+        BEAM_TINT,
     );
 }
 
@@ -644,6 +668,38 @@ fn write_beam(nbt: &mut Compound, inner: &str, point: [f64; 3], pos: [i32; 3]) -
     changed
 }
 
+/// The box's own render bounds in world coordinates, from its saved spirit and beam:
+/// the unit cube, raised for a drawn spirit and widened out to the beam's eye point
+/// (the same rule both `block_entity_render_bounding_box` and `/evilcraft box` run).
+fn box_bounds(pos: [i32; 3], nbt: &Compound) -> [f32; 6] {
+    let base = [
+        pos[0] as f32,
+        pos[1] as f32,
+        pos[2] as f32,
+        pos[0] as f32 + 1.0,
+        pos[1] as f32 + 1.0,
+        pos[2] as f32 + 1.0,
+    ];
+    let shown = read_string(nbt, SPIRIT_KEY)
+        .as_deref()
+        .is_some_and(|spirit| crate::runtime::box_draw_count(spirit) > 0);
+    let beam = if crate::runtime::box_beam(read_string(nbt, BEAM_SPIRIT).as_deref()).1 > 0 {
+        match (
+            read_float(nbt, BEAM_DX),
+            read_float(nbt, BEAM_DY),
+            read_float(nbt, BEAM_DZ),
+        ) {
+            (Some(dx), Some(dy), Some(dz)) => {
+                Some([pos[0] as f32 + dx, pos[1] as f32 + dy, pos[2] as f32 + dz])
+            }
+            _ => None,
+        }
+    } else {
+        None
+    };
+    crate::runtime::box_render_bounding_box(pos, base, shown, beam)
+}
+
 /// Remove the beam's saved target; answers whether any was there.
 fn clear_beam(nbt: &mut Compound) -> bool {
     let had = [BEAM_SPIRIT, BEAM_DX, BEAM_DY, BEAM_DZ]
@@ -782,11 +838,12 @@ pub fn readout(host: &mut dyn ServerHost, source: &CommandSource, invocation: &C
     // fields the client's copy gets (`box_beam_text`).
     let beam = crate::runtime::box_beam_text(read_string(&data, BEAM_SPIRIT).as_deref());
     let (_, angle) = lid_of(&data);
+    let bounds = crate::runtime::box_render_bounding_box_text(box_bounds(pos, &data));
     crate::blood::say(
         host,
         format!(
             "Box of Eternal Closure {pos:?}: spirit {spirit}, target {target}, t={time}, \
-             draw {drawn} {count}, beam {beam}, lid {}",
+             draw {drawn} {count}, beam {beam}, {bounds}, lid {}",
             crate::runtime::box_lid_text(angle)
         ),
     );

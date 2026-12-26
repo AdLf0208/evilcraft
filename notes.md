@@ -7203,7 +7203,12 @@ overlap persists. Per-frame verdicts:
 
 CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); first tried sengi -> failed: queue-stalled (run 51629361843, state=queued age=994s, cancelled); fallback github
 
-CF: not-applicable (the slice brief forbids publishing or touching registry PRs/releases; the orchestrator owns publication, so no Cloudflare release validation was run)
+PR 3985 https://github.com/horizon-rust/horizon-mods/pull/3985
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=evilcraft version=0.2.36 build=5cdbf26b-49f8-433a-985b-83dff4820225 trigger=push_event outcome=success version_id=3a7d36ad-d289-4d45-ade0-ee49d3184795 sha256=365ed7333942d387899a4029c6b5786917262905a7c0dc7a6ab207e1420da2fa size=442908
+BUILD_UUID=5cdbf26b-49f8-433a-985b-83dff4820225
+VERSION_ID=3a7d36ad-d289-4d45-ade0-ee49d3184795
+LIVE_VALIDATION=PASS mod=evilcraft version=0.2.36 sha256=365ed7333942d387899a4029c6b5786917262905a7c0dc7a6ab207e1420da2fa size_bytes=442908
+EXIT:0
 
 ## Next slice
 
@@ -7220,3 +7225,139 @@ that an idle box reads its own unit cube `bb 226.0 101.0 -17.0 227.0 102.0 -16.0
 while a targeting box reading `beam minecraft:zombie 1` spans out to the
 target's eye point (e.g. max x ≈ 235.5); `SELFTEST=boxbb` inverts the span so
 the assertion fails `EXIT:1`.
+
+## Slice 36 (0.2.37) — the Box of Eternal Closure's BER render bounding box, and the PR #3985 beam-texture fix (2026-12-25/26)
+
+**Pin:** Horizon `ee172b7b26ebc080a62d0914363e5e3c4de68c84` + horizon-mixins
+`4b21053b491513f3991272cca1898e39889de06c`, launcher 0.2.123, `api = "0.2"`,
+game **26.4.1**. Package **0.2.37** on top of the locally delivered 0.2.36
+(registry head on `main` 0.2.34; PR #3985 is OPEN for 0.2.36 and carries this
+update too). Class content, tier deep, licence CC BY 4.0. The slice was resumed
+from a prior session cut off by a model usage limit; the verified work (green
+run 51760885028, code, hmod) was kept, not redone.
+
+### The gap this slice closes
+
+From slice 35's coverage row and deviation 4:
+
+> upstream's beam to the target spirit | not carried | deviation 4
+> `block_entity_render_bounding_box` for the box's BER | not carried | deviation 4
+
+and the review blocker on PR #3985 (reviewer NikitaMGrimm): the 0.2.36 package
+shipped `assets/evilcraft/textures/entity/beam.png`, a recoloured copy of
+Mojang's `end_crystal_beam.png`.
+
+### What is in it
+
+| Half | What | Source |
+|---|---|---|
+| Bounds rule | `runtime::{BOX_BEAM_MARGIN = 0.25, BOX_DISPLAY_HEIGHT = 1.5, box_render_bounding_box, union_bounds, box_render_bounding_box_text}` and 5 unit tests: idle box = its own unit cube, a drawn spirit raises the bounds to y+1.5, a beam widens the bounds to the target's eye + 0.25 on both sides, a beam behind the box lowers the min corners, and the readout prints six one-decimal corners | `RenderBlockEntityBoxOfEternalClosure::getRenderBoundingBox` (upstream `AABB.INFINITE`, made finite and exact) |
+| Hook | `eternal_box.rs` implements `block_entity_render_bounding_box` (`HookId::BlockEntityRenderBoundingBox`, stamped at `ee172b7`), widening the engine's default bounds with `box_bounds(pos, nbt)` (unit cube + drawn spirit + beam eye point); the `/evilcraft box <pos>` readout prints the same span as `bb <min> <max>` before `lid` | the box's BER |
+| PR #3985 texture fix | `assets/evilcraft/textures/entity/beam.png` is **removed** (old 0.2.36 asset: 947 B, sha256 `bd616462be0a5046fdb1fbf48b949e494f066bf6d79bc967dcfe44b044916f63`, a 16x256 PNG copied from Mojang's `end_crystal_beam.png`). `draw_beam` now reads the game's own `entity/end_crystal/end_crystal_beam` sprite (`BEAM_SPRITE`) and multiplies it by purple `BEAM_TINT = 0xA679B2` (`BEAM_HALF_WIDTH = 0.08` unchanged). No `textures/entity/` asset is packed: the hosted package shrank 943 B (447,589 -> 446,646 B) and the archive carries zero Mojang-derived texture bytes. | jar's `RenderBlockEntityBoxOfEternalClosure` look, drawn with the vanilla sprite reference |
+| Prover fix | `tools/check_261_dialect.py` retries a missed crafting-table open under the 26.4.1 hosted load and logs diagnostics | harness |
+| Phase BL | an idle box reads `bb 226.0 101.0 -17.0 227.0 102.0 -16.0`; a box pulling a frozen zombie nine blocks away reads `beam minecraft:zombie 1, bb 226.0 101.0 -17.0 235.3 103.0 -15.8`; `box-bounds.png` frames the box and beam inside the widened bounds; after the target leaves the bounds shrink back to the unit cube; `SELFTEST=boxbb` inverts the span (`bb max x 235.6`, expected 227.0) | `tools/e2e.sh` |
+
+### Runs
+
+| Run | Result | What it taught |
+|---|---|---|
+| 51707788755 / 51712896263 | **green family inversion** (pre-fix beam texture) | default leg `PASS` + `EXIT:0`, `SHOT_GATE=PASS` 23 frames; `SELFTEST=boxbb` -> `FAIL: the pulling box's bb max x is 235.6, expected 227.0`, `EXIT:1`. Package 447,589 B sha `3cb178f0…`; still carried the Mojang-derived `beam.png` |
+| **51760885028** | **green** (post-fix, current bytes) | ladder + package + e2e + inverted SELFTEST + shot gate; package 446,646 B sha `13d42d26…` (no `beam.png`) |
+| 51712896263 vs 51760885028 | package delta | 943 B smaller after removing the 947 B `beam.png`; only `BEAM_SPRITE`/`BEAM_TINT` and the removed asset changed between the two trees |
+
+### Green (hosted, run 51760885028, `ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`)
+
+| Step | Result |
+|---|---|
+| `cargo fmt --check` | `EXIT:0` |
+| `cargo test` | **195 passed, 0 failed**, `EXIT:0` (190 -> 195 with the 5 bounding-box tests) |
+| `cargo clippy --all-targets -- -D warnings` | 0 warnings, `EXIT:0` |
+| package x2 | `BUILD1_SHA256 = BUILD2_SHA256 = 13d42d26d078f32ba188c29c17f6f643947a427bd21e131160f495e678a8b2ea`, `BUILD_CMP=identical`, 446,646 B |
+| check + fits | `CHECK_EXIT=0`, `FITS_EXIT=0` (`ee172b7  made for`) |
+| e2e | **PASS + `EXIT:0`** (phase BL included) |
+| inverted `SELFTEST=1` | `(selftest, must fail) asserting the pickaxe was not repaired` -> `FAIL: the pickaxe was not repaired in 53 ticks (damage 218)`, `EXIT:1` |
+| family inversion `SELFTEST=boxbb` | run 51712896263: `FAIL: the pulling box's bb max x is 235.6, expected 227.0`, `EXIT:1` (pre-fix beam texture, same bounds rule) |
+| shot gate | `SHOT_GATE=PASS`, 20 frames (run 51760885028) |
+
+Delivered after the post-mirror packaging correction (no code changed; the
+packed `runtime byte-identical` `b35c214952d4` before and after): the packed
+probe `Cargo.lock` removed (R10 accepts only the previous release's lock, and
+an SDK-only package needs none); `LICENSE-NOTICE.md` matched the tree at this
+run. Final: **443,827 B**, sha256
+`591a9e2b44c782d3b9e83ac4176ebca2024d6301208820a200439ba58c441f80`;
+provenance `ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.37-ee172b7.txt`
+(replaces the earlier pre-fix 0.2.37 record). `verify-sdk-package.py evilcraft`
+-> 1/1 package(s) verified, `runtime byte-identical`, `package matches the
+tree`, `no packed Cargo.lock`, hosted run 51760885028 `CHECK_EXIT=0`
+`FITS_EXIT=0`, 195 tests, 0 clippy warnings.
+
+### The in-game leg (hosted, run 51760885028, phase BL)
+
+```
+== BL: the Box of Eternal Closure's BER bounds cover its beam (0.2.37) ==
+  Box of Eternal Closure [226, 101, -17]: spirit none, target none, t=34005, draw none 0, beam none 0, bb 226.0 101.0 -17.0 227.0 102.0 -16.0, lid 1
+  Box of Eternal Closure [226, 101, -17]: spirit none, target 1676 at 8.27, t=34012, draw none 0, beam minecraft:zombie 1, bb 226.0 101.0 -17.0 235.3 103.0 -15.8, lid 1
+  bounds: bb 226.0 101.0 -17.0 235.3 103.0 -15.8 (beam to the target's eye + 0.25 margin)
+  shot: .../box-bounds.png (the box and its beam inside the widened render bounds)
+  Box of Eternal Closure [226, 101, -17]: spirit none, target 1676 at 5.44, t=34030, draw none 0, beam minecraft:zombie 1, bb 226.0 101.0 -17.0 231.5 103.4 -13.1, lid 1
+  Box of Eternal Closure [226, 101, -17]: spirit none, target none, t=34044, draw none 0, beam none 0, bb 226.0 101.0 -17.0 227.0 102.0 -16.0, lid 1
+```
+
+**Fail-capable, three ways.** (1) The bounds differential: idle unit cube, then
+a widened span while pulling, then back to the unit cube once the target
+leaves; `SELFTEST=boxbb` inverts the span and exits 1. (2) The parsed `bb`
+corners must enclose the beam eye point, so a stale/absent beam point fails.
+(3) The generic inverted `SELFTEST=1` leg in the same run. The 20 frames were
+read-open against the parsed assertions: `box-bounds.png` shows the open box,
+the lavender twisted beam drawn with the game's end-crystal sprite tinted
+purple, and the frozen zombie at [235,101,-17] with the chat readout
+`bb 226.0 101.0 -17.0 235.3 103.0 -15.8`; the BK pair agrees (beam present,
+then the captured zombie model with `beam none 0`), and the remaining frames
+agree with their phases (the recorded sanguinary drawn-line overlap persists).
+Per-frame verdicts: `ports/_shared/evidence/evilcraft/shots-51760885028/VERDICT.txt`.
+
+### Upstream defects fixed
+
+None found in this family. (The `beam.png` issue was our own 0.2.36 packaging
+defect, fixed above; the earlier slices' list stands.)
+
+### Coverage table — the rows this slice changes
+
+| Family (jar) | Status | Proof |
+|---|---|---|
+| the box's BER render bounding box (`RenderBlockEntityBoxOfEternalClosure` / `block_entity_render_bounding_box`) | **tested** | BL: idle `bb 226.0 101.0 -17.0 227.0 102.0 -16.0`, pulling `bb ... 235.3 103.0 -15.8`, back to idle after the target left; `box-bounds.png` read-open; `SELFTEST=boxbb` fails `EXIT:1`; 5 unit tests pin the rule |
+| the box's beam sprite / texture provenance | **tested** | no `assets/evilcraft/textures/entity/beam.png` in the tree or package; `BEAM_SPRITE = entity/end_crystal/end_crystal_beam` tinted `0xA679B2`; `box-beam.png` shows the purple twisted ribbon; package shrank 943 B vs pre-fix run 51712896263 |
+| `block_entity_render_bounding_box` | **tested** | hook implemented at `ee172b7`; readout and hook share `box_bounds` |
+| the contained mob's model for every vanilla entity | not ported | the eight-entry `BOX_DISPLAYS` table (slice 33's deviation) |
+| the Vengeance Focus beam (freezing spirits) | not ported | harness spawns frozen spirits |
+
+Skills: superpowers/using-superpowers,writing-plans,test-driven-development,systematic-debugging,verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 20 frame(s), sha256 fadcf6de8325cac2526780cc919c8eb84db2302c7ab958f0654430d74c0335b1, 73a37f3fc5bfe7d501200fc87f85ce4b7e845689d6b144b3bbe6189515cb4848, 686e0efcce28c6277b5a200a174a0321b310e82ac7a89dc2200b4e1afb0df6d5 (all 20 frame hashes in `shots-51760885028/shots-manifest.txt` and `VERDICT.txt` under `ports/_shared/evidence/evilcraft/`), verdict recorded, PNGs deleted
+
+The BL and BK frames agree with the parsed assertions: `box-bounds.png` shows
+the open box at 226,101,-17, the purple ribbon beam to the frozen zombie at
+[235,101,-17], and the chat readout `beam minecraft:zombie 1, bb 226.0 101.0
+-17.0 235.3 103.0 -15.8, lid 1`; `box-beam.png` shows the beam and
+`box-beam-gone.png` shows the captured zombie model with `beam none 0`. The
+other frames agree with their readouts; the recorded sanguinary menu text
+overlap persists.
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04); single backend: no other backend tried
+
+## Next slice
+
+**Family:** the contained spirit's model for every vanilla mob
+(`BOX_DISPLAYS`, the eight-entry table in `eternal_box.rs`; slice 33's
+deviation).
+**Gap line:** "the contained mob's model for every vanilla entity | not ported | the eight-entry `BOX_DISPLAYS` table".
+**Why it fits:** `deep` is renderers; the box already draws a model above it
+and its render bounds already cover the drawn spirit, so the remaining work is
+widening the model table to every carried/vanilla inner entity the box can
+hold, with the height matching `BOX_DISPLAY_HEIGHT`.
+**In-game assertion:** place a box holding a spirit whose inner id is outside
+the current eight-entry table (e.g. `/evilcraft spirit spawn minecraft:cow` and
+let a box capture it), then assert `/evilcraft box <pos>` reports `draw
+minecraft:cow 1` and its `bb` max y is `102.5` (101 + 1.5); `SELFTEST=boxdisplay`
+inverts the drawn count so the assertion fails `EXIT:1`, and `box-bounds.png`
+frames the cow model over the box.

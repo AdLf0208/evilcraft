@@ -1,5 +1,22 @@
 # evilcraft — validation evidence
 
+## 0.2.37 (2026-12-25/26) — the Box of Eternal Closure's BER render bounding box + PR #3985 beam-texture fix, hosted pipeline
+
+Hosted on `AdLf0208/evilcraft` branch `test/github-actions-evilcraft` (Tier G primary; no local cargo/build/test/e2e):
+
+| Run | Leg | Result |
+|---|---|---|
+| 51712896263 | family inversion (pre-fix beam texture) | default e2e PASS + `EXIT:0`, `SHOT_GATE=PASS` 23 frames; `SELFTEST=boxbb` -> `FAIL: the pulling box's bb max x is 235.6, expected 227.0`, `EXIT:1` |
+| 51760885028 | green (current bytes) | fmt `EXIT:0`; **195 passed**; clippy 0 warnings; package x2 `BUILD_CMP=identical` 446,646 B `13d42d26…`; `CHECK_EXIT=0`, `FITS_EXIT=0`; e2e **PASS** + `EXIT:0`; inverted `SELFTEST=1` `EXIT:1`; `SHOT_GATE=PASS` 20 frames |
+
+Delivered package after the post-mirror correction (packed probe `Cargo.lock` removed):
+**443,827 B**, sha256 `591a9e2b44c782d3b9e83ac4176ebca2024d6301208820a200439ba58c441f80`
+(provenance `ports/_shared/evidence/evilcraft/package-delivered-manifest-0.2.37-ee172b7.txt`).
+The 0.2.36 `assets/evilcraft/textures/entity/beam.png` (Mojang-derived, 947 B sha256
+`bd616462be0a5046fdb1fbf48b949e494f066bf6d79bc967dcfe44b044916f63`) is removed; the beam uses
+the game's `entity/end_crystal/end_crystal_beam` sprite tinted `0xA679B2`. Shot verdict:
+`ports/_shared/evidence/evilcraft/shots-51760885028/VERDICT.txt`. Full record: `notes.md` § Slice 36.
+
 ## 0.2.31 (2026-12-20) — the Spirit Reanimator, hosted pipeline
 
 Hosted on `AdLf0208/evilcraft` branch `test/github-actions-evilcraft` (Tier G primary; no local
